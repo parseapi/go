@@ -491,7 +491,10 @@ type Carrier struct {
 	// Type is the network's word, including voip.
 	Type *string `json:"type"`
 	// Carrier is the current carrier display name. Nil when the probe had no answer.
-	Carrier *string `json:"carrier"`
+	Carrier       *string `json:"carrier"`
+	National      *string `json:"national,omitempty"`
+	International *string `json:"international,omitempty"`
+	Timezone      *string `json:"timezone,omitempty"`
 	// Burner reports whether the carrier is a known burner number app. Nil when carrier is unknown.
 	Burner    *bool   `json:"burner"`
 	City      *string `json:"city"`
@@ -500,19 +503,31 @@ type Carrier struct {
 }
 
 type Caller struct {
-	_       [0]func()
-	Phone   *string `json:"phone"`
-	Valid   bool    `json:"valid"`
-	Country *string `json:"country"`
+	_             [0]func()
+	Phone         *string `json:"phone"`
+	Valid         bool    `json:"valid"`
+	Country       *string `json:"country"`
+	Type          *string `json:"type,omitempty"`
+	National      *string `json:"national,omitempty"`
+	International *string `json:"international,omitempty"`
+	State         *string `json:"state,omitempty"`
+	StateName     *string `json:"state_name,omitempty"`
+	Timezone      *string `json:"timezone,omitempty"`
 	// Caller is the CNAM record verbatim (all-caps telco artifact). Nil when no record or outside NANP.
 	Caller *string `json:"caller"`
 }
 
 type HLR struct {
-	_       [0]func()
-	Phone   *string `json:"phone"`
-	Valid   bool    `json:"valid"`
-	Country *string `json:"country"`
+	_             [0]func()
+	Phone         *string `json:"phone"`
+	Valid         bool    `json:"valid"`
+	Country       *string `json:"country"`
+	Type          *string `json:"type,omitempty"`
+	National      *string `json:"national,omitempty"`
+	International *string `json:"international,omitempty"`
+	State         *string `json:"state,omitempty"`
+	StateName     *string `json:"state_name,omitempty"`
+	Timezone      *string `json:"timezone,omitempty"`
 	// Live reports whether the number was assigned to a subscriber at the last check.
 	Live *bool `json:"live"`
 	// Connected reports whether the handset was reachable at the last check. Nil means unconfirmed, never no.
