@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version         = "1.14.0"
+	version         = "1.15.0"
 	defaultBaseURL  = "https://api.parseapi.com"
 	defaultTimeout  = 10 * time.Second
 	defaultRetries  = 2
