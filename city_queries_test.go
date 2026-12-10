@@ -2,6 +2,7 @@ package parseapi
 
 import (
 	"context"
+	"net/http"
 	"encoding/json"
 	"net/url"
 	"reflect"
@@ -17,7 +18,7 @@ func TestCityQueriesEncodeFiltersAndOpaqueCursor(t *testing.T) {
 		name, path, query string
 		invoke            func(*Client) error
 	}{
-		{"browse", "/city", "browse=true&country=JP&limit=5&hierarchy=true&" + base, func(c *Client) error {
+		{"browse", "/city", "country=JP&limit=5&" + base, func(c *Client) error {
 			_, err := c.CityList(ctx, CityListOptions{Country: "JP", Limit: 5, Hierarchy: true, MinPopulation: &zero, MaxPopulation: &maximum, Timezones: []string{"Asia/Tokyo"}, BBox: "170,-20,-170,20", Sort: "-population", Cursor: cursor})
 			return err
 		}},
@@ -25,15 +26,15 @@ func TestCityQueriesEncodeFiltersAndOpaqueCursor(t *testing.T) {
 			_, err := c.CityNearbyCoords(ctx, 0, 0, CityNearbyCoordsOptions{Radius: 20, Unit: "mi", Country: "JP", State: "27", MinPopulation: &zero, MaxPopulation: &maximum, Timezones: []string{"Asia/Tokyo"}, BBox: "170,-20,-170,20", Sort: "-population", Cursor: cursor})
 			return err
 		}},
-		{"search page", "/city", "q=Sak&page=true&" + base, func(c *Client) error {
+		{"search page", "/city", "q=Sak&" + base, func(c *Client) error {
 			_, err := c.CitySearch(ctx, "Sak", CitySearchOptions{Page: true, MinPopulation: &zero, MaxPopulation: &maximum, Timezones: []string{"Asia/Tokyo"}, BBox: "170,-20,-170,20", Sort: "-population", Cursor: cursor})
 			return err
 		}},
-		{"named nearby page", "/city/Sakai/nearby", "page=true&" + base, func(c *Client) error {
+		{"named nearby page", "/city/Sakai/nearby", base, func(c *Client) error {
 			_, err := c.CityNearby(ctx, "Sakai", CityNearbyOptions{Page: true, MinPopulation: &zero, MaxPopulation: &maximum, Timezones: []string{"Asia/Tokyo"}, BBox: "170,-20,-170,20", Sort: "-population", Cursor: cursor})
 			return err
 		}},
-		{"browse defaults", "/city", "browse=true", func(c *Client) error { _, err := c.CityList(ctx); return err }},
+		{"browse defaults", "/city", "", func(c *Client) error { _, err := c.CityList(ctx); return err }},
 		{"coordinate defaults", "/city", "nearby=true&lat=0&lon=0", func(c *Client) error { _, err := c.CityNearbyCoords(ctx, 0, 0); return err }},
 		{"cursor alone", "/city", "q=Sak&cursor=opaque%2B%2F%3Dcursor%3F%26", func(c *Client) error {
 			_, err := c.CitySearch(ctx, "Sak", CitySearchOptions{Cursor: cursor})
@@ -88,4 +89,66 @@ func TestCityQueriesDecodePaginationWithoutInventingCursor(t *testing.T) {
 			t.Fatal("invented cursor")
 		}
 	}
+}
+
+func TestSelectedCityNeighborsAndDefaultDictionary(t *testing.T) {
+	ctx := context.Background()
+	client, call := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/city/Portland" {
+			w.WriteHeader(409)
+			w.Write([]byte(`{"code":"ambiguous_city","matches":[{"id":"city_ybw9xzwp7qrq","state":"OR"}]}`))
+			return
+		}
+		w.Write([]byte(`{"city":"Portland","next":"/city/page","nearby":[{"level":"municipality"}]}`))
+	})
+	_, err := client.City(ctx, "Portland")
+	conflict, ok := err.(*Error)
+	if !ok || len(conflict.Matches) != 1 || conflict.Matches[0].ID == nil {
+		t.Fatalf("missing choices: %v", err)
+	}
+	page, err := client.CityNearbyID(ctx, *conflict.Matches[0].ID, CityNearbyIDOptions{Limit: 1})
+	if err != nil || page.Next == nil || page.Nearby[0].Level == nil {
+		t.Fatalf("page: %#v, %v", page, err)
+	}
+	if call.path != "/city/id/city_ybw9xzwp7qrq/nearby" || call.rawQry != "limit=1" || call.header.Get("X-API-Version") != "2.4.0" {
+		t.Fatal(call)
+	}
+	_, err = client.ConvertEmoji(ctx, "👍", "to_shortcodes")
+	query, _ := url.ParseQuery(call.rawQry)
+	if err != nil || query.Get("shortcode_source") != "cldr" || call.header.Get("X-API-Version") != "2.4.0" {
+		t.Fatal(call, err)
+	}
+}
+
+func TestLookupChoicesFollowTheirErrorCode(t *testing.T) {
+	cases := []struct {
+		code, rows, want string
+		value func(LookupMatch) *string
+	}{
+		{"ambiguous_company", `[{"id": "co_4qjm36kuqrnn", "name": "TEEKAY CORP LTD"}]`, "co_4qjm36kuqrnn", func(m LookupMatch) *string { return m.ID }},
+		{"ambiguous_state", `[{"country": "AR", "state": "F", "name": "La Rioja", "type": null}]`, "F", func(m LookupMatch) *string { return m.State }},
+		{"ambiguous_county", `[{"country": "US", "state": null, "county": "01129", "name": "Washington County"}]`, "01129", func(m LookupMatch) *string { return m.County }},
+		{"ambiguous_emoji", `[{"emoji": "#️⃣", "name": "Keycap: #"}]`, "#️⃣", func(m LookupMatch) *string { return m.Emoji }},
+	}
+	for _, tc := range cases {
+		var rows []json.RawMessage
+		if err := json.Unmarshal([]byte(tc.rows), &rows); err != nil { t.Fatal(err) }
+		choices := lookupMatches(tc.code, rows)
+		if len(choices) != 1 || tc.value(choices[0]) == nil || *tc.value(choices[0]) != tc.want { t.Fatalf("%s: %#v", tc.code, choices) }
+	}
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(409)
+		w.Write([]byte(`{"code":"ambiguous_postal","countries":["US",null,"gb","GB","XYZ"]}`))
+	})
+	_, err := client.Postal(context.Background(), "1000")
+	conflict, ok := err.(*Error)
+	if !ok || !reflect.DeepEqual(conflict.Countries, []string{"US", "GB"}) || conflict.Matches != nil { t.Fatalf("unexpected choices: %#v", err) }
+}
+
+func TestTimeAcceptsOptionsAlone(t *testing.T) {
+	client, call := newTestClient(t, okJSON(`{}`))
+	if _, err := client.TimeFrom(context.Background(), TimeOptions{IATA: "JFK"}); err != nil { t.Fatal(err) }
+	if call.path != "/time" || call.rawQry != "iata=JFK" { t.Fatal(call) }
+	if _, err := client.ListTimeZones(context.Background(), TimeZonesOptions{Country: "US"}); err != nil { t.Fatal(err) }
+	if call.path != "/time/zones" || call.rawQry != "country=US" { t.Fatal(call) }
 }

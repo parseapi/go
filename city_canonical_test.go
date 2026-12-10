@@ -20,7 +20,7 @@ func TestCityCanonicalSparseTransportAndFilters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.NextCursor == nil || result.Cities[0].ID != id || result.Cities[0].Country != "" || result.Cities[0].Name == "" {
+	if result.NextCursor == nil || result.Cities[0].ID == nil || *result.Cities[0].ID != id || result.Cities[0].Country != nil || result.Cities[0].Name == nil || *result.Cities[0].Name == "" {
 		t.Fatalf("sparse result %#v", result)
 	}
 	q, _ := url.ParseQuery(call.rawQry)
@@ -34,7 +34,7 @@ func TestCityCanonicalSparseTransportAndFilters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resource.NameLocal == nil || *resource.NameLocal != "Wien" || resource.Country != "" {
+	if resource.NameLocal == nil || *resource.NameLocal != "Wien" || resource.Country != nil {
 		t.Fatal("lost sparse native fields")
 	}
 	q, _ = url.ParseQuery(call.rawQry)
@@ -113,7 +113,7 @@ func TestCityCanonicalBounded409CandidatesAndOrdinaryErrors(t *testing.T) {
 			calls++
 			w.Header().Set("Retry-After", "60")
 			w.WriteHeader(tc.status)
-			json.NewEncoder(w).Encode(map[string]any{"code": tc.code, "message": "Choose", "candidates": []any{safe, safe, safe}})
+			json.NewEncoder(w).Encode(map[string]any{"code": tc.code, "message": "Choose", "candidates": []any{safe, map[string]any{"id": safe["id"], "name": safe["name"]}, safe}})
 		})
 		_, err := c.City(context.Background(), "Vienna", CityOptions{Ambiguity: "error"})
 		var e *Error
@@ -164,7 +164,7 @@ func TestCityReviewedRomanizationOptIn(t *testing.T) {
 		t.Fatal(row)
 	}
 	q, _ := url.ParseQuery(call.rawQry)
-	if q.Get("romanized") != "true" {
+	if q.Has("romanized") {
 		t.Fatal(q)
 	}
 	c, _ = newTestClient(t, okJSON(`{"id":"city_7aj899nvwyku","object":"city","name_romanized":null,"romanization_language":null}`))
@@ -177,7 +177,15 @@ func TestCityReviewedRomanizationOptIn(t *testing.T) {
 func TestCityClassicExplicitMatchAdaptsCanonicalEnvelope(t *testing.T) {
 	c, call := newTestClient(t, okJSON(`{"object":"list","q":"Viena","data":[{"id":"city_7aj899nvwyku","name":"Vienna","country":"AT"}],"has_more":false,"next_cursor":null}`))
 	page, err := c.CitySearch(context.Background(), "Viena", CitySearchOptions{Country: "AT", Match: "fuzzy", MaxDistance: 1})
-	if err != nil || len(page.Cities) != 1 || page.Cities[0].ID != "city_7aj899nvwyku" || page.Q != "Viena" || call.path != "/city/search" {
+	if err != nil || len(page.Cities) != 1 || page.Cities[0].ID == nil || *page.Cities[0].ID != "city_7aj899nvwyku" || page.Q != "Viena" || call.path != "/city/search" {
 		t.Fatalf("page%+v error%v endpoint%s", page, err, call.path)
+	}
+}
+
+func TestCityNamedSpellingPage(t *testing.T) {
+	c, _ := newTestClient(t, okJSON(`{"q":"Viena","match":"fuzzy","cities":[],"next_cursor":"next-page"}`))
+	page, err := c.CitySearch(context.Background(), "Viena", CitySearchOptions{Match: "fuzzy"})
+	if err != nil || page.Match != "fuzzy" || page.Cities == nil || page.NextCursor == nil || *page.NextCursor != "next-page" {
+		t.Fatalf("page %+v, error %v", page, err)
 	}
 }

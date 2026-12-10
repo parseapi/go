@@ -15,7 +15,7 @@ func TestCardPreservesLeadingZerosAndNullableFields(t *testing.T) {
 	if result.BIN != "00123456" || result.Prefix == nil || *result.Prefix != "001234" || result.Country != nil || result.Prepaid == nil || *result.Prepaid {
 		t.Fatalf("lost BIN semantics: %#v", result)
 	}
-	if call.path != "/card/00%201234-56" || call.rawQry != "deep=true" {
+	if call.path != "/card/00%201234-56" || call.rawQry != "" {
 		t.Fatalf("bad request: %#v", call)
 	}
 }

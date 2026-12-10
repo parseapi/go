@@ -49,6 +49,7 @@ type CityResource struct {
 	District *string `json:"-"`
 	// Deprecated: use CountyName. Retained as a read adapter, never a second JSON field.
 	DistrictName *string `json:"-"`
+	Level *string `json:"level,omitempty"`
 }
 
 // CityAmbiguityCandidate is a bounded safe identity, never Deep data.
@@ -77,6 +78,8 @@ type CityRelations struct {
 	Relationship string         `json:"relationship"`
 	Coverage     string         `json:"coverage"`
 	ParentID     *string        `json:"parent_id"`
+	Next *string `json:"next,omitempty"`
+	Cities []City `json:"cities,omitempty"`
 }
 type CityDistance struct {
 	_          [0]func()

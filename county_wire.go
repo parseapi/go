@@ -1,6 +1,10 @@
 package parseapi
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strconv"
+	"strings"
+)
 
 // decodeCountyWire accepts historical District keys while canonical presence (even null) wins.
 func decodeCountyWire(data []byte, target any) error {
@@ -33,8 +37,29 @@ func (value *IPDeep) UnmarshalJSON(data []byte) error {
 func (value *IP) UnmarshalJSON(data []byte) error {
 	type wire IP
 	var result wire
-	if err := decodeCountyWire(data, &result); err != nil {
+	var fields struct {
+		*wire
+		ASN json.RawMessage `json:"asn"`
+	}
+	fields.wire = &result
+	if err := decodeCountyWire(data, &fields); err != nil {
 		return err
+	}
+	if len(fields.ASN) > 0 && string(fields.ASN) != "null" {
+		if fields.ASN[0] == '"' {
+			var legacy string
+			if err := json.Unmarshal(fields.ASN, &legacy); err != nil {
+				return err
+			}
+			number, err := strconv.ParseUint(strings.TrimPrefix(legacy, "AS"), 10, 32)
+			if err != nil {
+				return err
+			}
+			asn := uint32(number)
+			result.ASN = &asn
+		} else if err := json.Unmarshal(fields.ASN, &result.ASN); err != nil {
+			return err
+		}
 	}
 	*value = IP(result)
 	value.District = value.County

@@ -5,13 +5,13 @@ import "context"
 // DomainRegistrationResult contains partial registration detail from the same observation.
 // Nil means unknown. A non-nil empty Status is a known empty list.
 type DomainRegistrationResult struct {
-	_          [0]func()
-	Created    *string  `json:"created"`
-	Updated    *string  `json:"updated"`
-	Expires    *string  `json:"expires"`
-	Registrar  *string  `json:"registrar"`
-	Status     []string `json:"status"`
-	DNSSEC     *bool    `json:"dnssec"`
+	_         [0]func()
+	Created   *string  `json:"created"`
+	Updated   *string  `json:"updated"`
+	Expires   *string  `json:"expires"`
+	Registrar *string  `json:"registrar"`
+	Status    []string `json:"status"`
+	DNSSEC    *bool    `json:"dnssec"`
 }
 
 // DomainResultDeep is omitted when not requested and empty when detail is unavailable.
@@ -22,8 +22,9 @@ type DomainResultDeep struct {
 
 // DomainResult preserves unknown availability instead of reducing it to a boolean.
 type DomainResult struct {
-	_      [0]func()
-	Domain string `json:"domain"`
+	_          [0]func()
+	Domain     string `json:"domain"`
+	Registered *bool  `json:"registered"`
 	// True means unregistered, false means registered, nil means unknown.
 	Available    *bool                     `json:"available"`
 	Registration *DomainRegistrationResult `json:"registration,omitempty"`

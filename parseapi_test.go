@@ -60,7 +60,7 @@ func TestURLMapping(t *testing.T) {
 	}{
 		{"ip", func(c *Client) error { _, err := c.IP(ctx, "8.8.8.8"); return err }, "/ip/8.8.8.8", ""},
 		{"ip self", func(c *Client) error { _, err := c.IPSelf(ctx); return err }, "/ip", ""},
-		{"ip deep", func(c *Client) error { _, err := c.IP(ctx, "8.8.8.8", IPOptions{Deep: true}); return err }, "/ip/8.8.8.8", "deep=true"},
+		{"ip deep", func(c *Client) error { _, err := c.IP(ctx, "8.8.8.8", IPOptions{Deep: true}); return err }, "/ip/8.8.8.8", ""},
 		{"continent", func(c *Client) error { _, err := c.Continent(ctx, "NA"); return err }, "/continent/NA", ""},
 		{"continent countries", func(c *Client) error { _, err := c.ContinentCountries(ctx, "NA"); return err }, "/continent/NA/countries", ""},
 
@@ -96,7 +96,7 @@ func TestURLMapping(t *testing.T) {
 		}, "/postal/28202/distance/10001", "country=US"},
 		{"email", func(c *Client) error { _, err := c.Email(ctx, "a@b.com"); return err }, "/email/a@b.com", ""},
 
-		{"phone", func(c *Client) error { _, err := c.Phone(ctx, "+14155552671", PhoneOptions{Deep: true}); return err }, "/phone/+14155552671", "deep=true"},
+		{"phone", func(c *Client) error { _, err := c.Phone(ctx, "+14155552671", PhoneOptions{Deep: true}); return err }, "/phone/+14155552671", ""},
 		{"carrier", func(c *Client) error { _, err := c.Carrier(ctx, "+14155552671"); return err }, "/carrier/+14155552671", ""},
 		{"caller with country", func(c *Client) error {
 			_, err := c.Caller(ctx, "4155552671", CallerOptions{Country: "US"})
@@ -106,70 +106,70 @@ func TestURLMapping(t *testing.T) {
 		{"domain", func(c *Client) error { _, err := c.Domain(ctx, "example.com"); return err }, "/domain/example.com", ""},
 		{"asn", func(c *Client) error { _, err := c.ASN(ctx, "AS13335"); return err }, "/asn/AS13335", ""},
 		{"mx", func(c *Client) error { _, err := c.MX(ctx, "example.com"); return err }, "/mx/example.com", ""},
-		{"useragent", func(c *Client) error { _, err := c.UserAgent(ctx, "TestUA/1.0"); return err }, "/useragent", ""},
+		{"useragent", func(c *Client) error { _, err := c.UserAgent(ctx, "TestUA/1.0"); return err }, "/useragent", "ua=TestUA%2F1.0"},
 
 		{"language", func(c *Client) error { _, err := c.Language(ctx, "en"); return err }, "/language/en", ""},
 		{"name encodes spaces", func(c *Client) error { _, err := c.Name(ctx, "Smith, John"); return err }, "/name/Smith%2C%20John", ""},
 		{"time compatible", func(c *Client) error {
 			_, err := c.Time(ctx, "America/New_York", TimeOptions{At: "2026-11-01T01:30:00", To: "UTC", Disambiguation: "compatible"})
 			return err
-		}, "/time/America%2FNew_York", "at=2026-11-01T01%3A30%3A00&disambiguation=compatible&to=UTC"},
+		}, "/time/America%2FNew_York", "datetime=2026-11-01T01%3A30%3A00&disambiguation=compatible&to=UTC"},
 		{"time coordinates compatible", func(c *Client) error {
 			_, err := c.TimeAt(ctx, 40.71, -74.01, TimeAtOptions{At: "2026-11-01T01:30:00", To: "UTC", Disambiguation: "compatible"})
 			return err
-		}, "/time", "at=2026-11-01T01%3A30%3A00&disambiguation=compatible&lat=40.71&lon=-74.01&to=UTC"},
+		}, "/time", "datetime=2026-11-01T01%3A30%3A00&disambiguation=compatible&lat=40.71&lon=-74.01&to=UTC"},
 		{"time earlier", func(c *Client) error {
 			_, err := c.Time(ctx, "America/New_York", TimeOptions{At: "2026-11-01T01:30:00", To: "UTC", Disambiguation: "earlier"})
 			return err
-		}, "/time/America%2FNew_York", "at=2026-11-01T01%3A30%3A00&disambiguation=earlier&to=UTC"},
+		}, "/time/America%2FNew_York", "datetime=2026-11-01T01%3A30%3A00&disambiguation=earlier&to=UTC"},
 		{"time coordinates earlier", func(c *Client) error {
 			_, err := c.TimeAt(ctx, 40.71, -74.01, TimeAtOptions{At: "2026-11-01T01:30:00", To: "UTC", Disambiguation: "earlier"})
 			return err
-		}, "/time", "at=2026-11-01T01%3A30%3A00&disambiguation=earlier&lat=40.71&lon=-74.01&to=UTC"},
+		}, "/time", "datetime=2026-11-01T01%3A30%3A00&disambiguation=earlier&lat=40.71&lon=-74.01&to=UTC"},
 		{"time later", func(c *Client) error {
 			_, err := c.Time(ctx, "America/New_York", TimeOptions{At: "2026-11-01T01:30:00", To: "UTC", Disambiguation: "later"})
 			return err
-		}, "/time/America%2FNew_York", "at=2026-11-01T01%3A30%3A00&disambiguation=later&to=UTC"},
+		}, "/time/America%2FNew_York", "datetime=2026-11-01T01%3A30%3A00&disambiguation=later&to=UTC"},
 		{"time coordinates later", func(c *Client) error {
 			_, err := c.TimeAt(ctx, 40.71, -74.01, TimeAtOptions{At: "2026-11-01T01:30:00", To: "UTC", Disambiguation: "later"})
 			return err
-		}, "/time", "at=2026-11-01T01%3A30%3A00&disambiguation=later&lat=40.71&lon=-74.01&to=UTC"},
+		}, "/time", "datetime=2026-11-01T01%3A30%3A00&disambiguation=later&lat=40.71&lon=-74.01&to=UTC"},
 		{"time reject", func(c *Client) error {
 			_, err := c.Time(ctx, "America/New_York", TimeOptions{At: "2026-11-01T01:30:00", To: "UTC", Disambiguation: "reject"})
 			return err
-		}, "/time/America%2FNew_York", "at=2026-11-01T01%3A30%3A00&disambiguation=reject&to=UTC"},
+		}, "/time/America%2FNew_York", "datetime=2026-11-01T01%3A30%3A00&disambiguation=reject&to=UTC"},
 		{"time coordinates reject", func(c *Client) error {
 			_, err := c.TimeAt(ctx, 40.71, -74.01, TimeAtOptions{At: "2026-11-01T01:30:00", To: "UTC", Disambiguation: "reject"})
 			return err
-		}, "/time", "at=2026-11-01T01%3A30%3A00&disambiguation=reject&lat=40.71&lon=-74.01&to=UTC"},
+		}, "/time", "datetime=2026-11-01T01%3A30%3A00&disambiguation=reject&lat=40.71&lon=-74.01&to=UTC"},
 		{"time zones all", func(c *Client) error { _, err := c.TimeZones(ctx, ""); return err }, "/time/zones", ""},
 		{"time zones search", func(c *Client) error { _, err := c.TimeZones(ctx, "Europe"); return err }, "/time/zones", "q=Europe"},
 		{"time targets", func(c *Client) error {
 			_, err := c.Time(ctx, "UTC", TimeOptions{Targets: []string{"UTC", "Asia/Tokyo", "UTC"}})
 			return err
-		}, "/time/UTC", "targets=UTC%2CAsia%2FTokyo%2CUTC"},
+		}, "/time/UTC", "to=UTC%2CAsia%2FTokyo%2CUTC"},
 		{"time coordinate targets", func(c *Client) error {
 			_, err := c.TimeAt(ctx, 0, 0, TimeAtOptions{Targets: []string{"UTC", "Asia/Tokyo", "UTC"}})
 			return err
-		}, "/time", "lat=0&lon=0&targets=UTC%2CAsia%2FTokyo%2CUTC"},
+		}, "/time", "lat=0&lon=0&to=UTC%2CAsia%2FTokyo%2CUTC"},
 		{"time UTC", func(c *Client) error { _, err := c.Time(ctx, ""); return err }, "/time", ""},
 		{"time conversion", func(c *Client) error {
 			_, err := c.Time(ctx, "America/New_York", TimeOptions{At: "2026-09-05T15:00:00", To: "Asia/Tokyo"})
 			return err
-		}, "/time/America%2FNew_York", "at=2026-09-05T15%3A00%3A00&to=Asia%2FTokyo"},
+		}, "/time/America%2FNew_York", "datetime=2026-09-05T15%3A00%3A00&to=Asia%2FTokyo"},
 		{"time coordinates", func(c *Client) error {
 			_, err := c.TimeAt(ctx, 0, 0, TimeAtOptions{At: "1970-01-01T00:00:00Z", To: "UTC"})
 			return err
-		}, "/time", "at=1970-01-01T00%3A00%3A00Z&lat=0&lon=0&to=UTC"},
+		}, "/time", "datetime=1970-01-01T00%3A00%3A00Z&lat=0&lon=0&to=UTC"},
 		{"timezone encodes slash", func(c *Client) error { _, err := c.Timezone(ctx, "America/New_York"); return err }, "/timezone/America%2FNew_York", ""},
 		{"holiday", func(c *Client) error { _, err := c.Holiday(ctx, "US", HolidayOptions{Year: 1955}); return err }, "/holiday/US", "year=1955"},
 		{"holiday date", func(c *Client) error { _, err := c.HolidayDate(ctx, "US", "2026-12-25"); return err }, "/holiday/US/2026-12-25", ""},
 		{"elevation", func(c *Client) error { _, err := c.Elevation(ctx, 35.2, -80.8); return err }, "/elevation", "lat=35.2&lon=-80.8"},
-		{"point deep", func(c *Client) error { _, err := c.Point(ctx, 36.0726, -79.792, PointOptions{Deep: true}); return err }, "/point", "deep=true&lat=36.0726&lon=-79.792"},
+		{"point deep", func(c *Client) error { _, err := c.Point(ctx, 36.0726, -79.792, PointOptions{Deep: true}); return err }, "/point", "lat=36.0726&lon=-79.792"},
 		{"weather", func(c *Client) error {
 			_, err := c.Weather(ctx, 40.7128, -74.006, WeatherOptions{Deep: true})
 			return err
-		}, "/weather", "deep=true&lat=40.7128&lon=-74.006"},
+		}, "/weather", "lat=40.7128&lon=-74.006"},
 		{"emoji", func(c *Client) error { _, err := c.Emoji(ctx, "rocket"); return err }, "/emoji/rocket", ""},
 		{"emoji search", func(c *Client) error {
 			_, err := c.EmojiSearch(ctx, "fire", EmojiSearchOptions{Limit: 20})
@@ -206,12 +206,12 @@ func TestHeaders(t *testing.T) {
 	}
 }
 
-func TestUserAgentHeaderOverride(t *testing.T) {
+func TestUserAgentExplicitInput(t *testing.T) {
 	client, captured := newTestClient(t, okJSON(`{}`))
 	if _, err := client.UserAgent(context.Background(), "Mozilla/5.0 (Test)"); err != nil {
 		t.Fatal(err)
 	}
-	if got := captured.header.Get("User-Agent"); got != "Mozilla/5.0 (Test)" {
+	if got := captured.header.Get("User-Agent"); got != "parseapi-go/"+version {
 		t.Errorf("User-Agent = %q", got)
 	}
 }
@@ -434,7 +434,7 @@ func TestDateAndTimezoneMapping(t *testing.T) {
 		{"timezone coordinates", func(c *Client) error {
 			_, err := c.TimezoneAt(ctx, 0, 180, TimezoneAtOptions{At: "2026-09-05T12:00:00Z"})
 			return err
-		}, "/timezone", "at=2026-09-05T12%3A00%3A00Z&lat=0&lon=180"},
+		}, "/timezone", "datetime=2026-09-05T12%3A00%3A00Z&lat=0&lon=180"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -492,15 +492,15 @@ func TestFinalOptionsAndNewProducts(t *testing.T) {
 		{"timezone conversion", func(c *Client) error {
 			_, err := c.Timezone(ctx, "America/New_York", TimezoneOptions{At: "2026-09-05T15:00:00", To: "Asia/Tokyo"})
 			return err
-		}, "/timezone/America%2FNew_York", "at=2026-09-05T15%3A00%3A00&to=Asia%2FTokyo"},
+		}, "/timezone/America%2FNew_York", "datetime=2026-09-05T15%3A00%3A00&to=Asia%2FTokyo"},
 		{"weather history", func(c *Client) error {
 			_, err := c.Weather(ctx, 1, 2, WeatherOptions{Deep: true, Date: "2026-09-01"})
 			return err
-		}, "/weather", "date=2026-09-01&deep=true&lat=1&lon=2"},
+		}, "/weather", "date=2026-09-01&lat=1&lon=2"},
 		{"address", func(c *Client) error {
 			_, err := c.Address(ctx, "123 Main St", AddressOptions{Country: "US", Deep: true})
 			return err
-		}, "/address/123%20Main%20St", "country=US&deep=true"},
+		}, "/address/123%20Main%20St", "country=US"},
 		{"address search", func(c *Client) error {
 			_, err := c.AddressSearch(ctx, "123 Main", AddressSearchOptions{Country: "US", Postal: "28202", City: "Charlotte", State: "NC", IP: "8.8.8.8"})
 			return err
@@ -508,7 +508,7 @@ func TestFinalOptionsAndNewProducts(t *testing.T) {
 		{"company", func(c *Client) error {
 			_, err := c.Company(ctx, "123456789", CompanyOptions{Country: "FR", Deep: true})
 			return err
-		}, "/company/123456789", "country=FR&deep=true"},
+		}, "/company/123456789", "country=FR"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -613,10 +613,10 @@ func TestNewNullableResponseFields(t *testing.T) {
 		t.Fatalf("weather: %+v", weather)
 	}
 	var zone Timezone
-	if err := json.Unmarshal([]byte(`{"timezone":"America/New_York","to":{"timezone":"Asia/Tokyo","at":"2026-09-06T04:00:00+09:00"}}`), &zone); err != nil {
+	if err := json.Unmarshal([]byte(`{"timezone":"America/New_York","to":[{"timezone":"Asia/Tokyo","at":"2026-09-06T04:00:00+09:00"}]}`), &zone); err != nil {
 		t.Fatal(err)
 	}
-	if zone.To == nil || zone.To.At == "" {
+	if len(zone.To) == 0 || zone.To[0].At == "" {
 		t.Fatal("missing converted time")
 	}
 }
@@ -656,10 +656,10 @@ func TestTimeUnixAndUnknown(t *testing.T) {
 		t.Fatalf("lost historical offset: %#v", historical)
 	}
 	var clock Time
-	if err := json.Unmarshal([]byte(`{"timezone":"UTC","at":"1970-01-01T00:00:00+00:00","unix":0,"to":{"timezone":"UTC","unix":0}}`), &clock); err != nil {
+	if err := json.Unmarshal([]byte(`{"timezone":"UTC","at":"1970-01-01T00:00:00+00:00","unix":0,"to":[{"timezone":"UTC","unix":0}]}`), &clock); err != nil {
 		t.Fatal(err)
 	}
-	if clock.Unix == nil || *clock.Unix != 0 || clock.To == nil || clock.To.Unix == nil || *clock.To.Unix != 0 {
+	if clock.Unix == nil || *clock.Unix != 0 || len(clock.To) == 0 || clock.To[0].Unix == nil || *clock.To[0].Unix != 0 {
 		t.Fatalf("lost Unix zero: %#v", clock)
 	}
 	if err := json.Unmarshal([]byte(`{"timezone":null,"at":null,"unix":null,"to":null}`), &clock); err != nil {

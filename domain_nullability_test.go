@@ -32,7 +32,7 @@ func TestOrdinaryDomainPreservesUnknownAndKnownStates(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if calls != 1 || captured.path != "/domain/example.com" || captured.rawQry != "deep=true" {
+			if calls != 1 || captured.path != "/domain/example.com" || captured.rawQry != "" {
 				t.Fatal("ordinary lookup request changed")
 			}
 			if available == nil {

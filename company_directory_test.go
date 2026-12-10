@@ -10,28 +10,28 @@ import (
 	"testing"
 )
 
-const companyDirectoryProfile = `{"id":"co_222222222222","name":"Example","country":"US","website":null,"listings":[{"exchange":"Future Exchange","symbol":"A/B"}],"address":null,"future":true,"legal_name":"Example Inc.","aliases":[],"jurisdiction":{"country":"US","state":null},"status":"future-status","websites":[{"domain":"example.com","url":null}],"identifiers":[{"type":"registration","authority":"future:registry","value":"0000123"}],"incorporated":null,"addresses":[{"type":"future-role","street":null,"city":"Example City","state":null,"postal":null,"country":"US"}],"industries":[{"type":"future-scheme","code":"001","name":null}],"parent":null,"description":null,"logo":null,"socials":[],"founded":{"value":"2006","precision":"year"},"sources":[{"type":"website","url":"https://example.com/","fields":["founded"],"observed_at":"2026-09-23T17:35:06.956Z","updated_at":null,"future":true}]}`
+const companyDirectoryProfile = `{"id":"co_222222222222","name":"Example","country":"US","website":null,"listings":[{"exchange":"Future Exchange","symbol":"A/B"}],"address":null,"future":true,"legal_name":"Example Inc.","aliases":[],"jurisdiction":{"country":"US","state":null},"status":"future-status","websites":[{"domain":"example.com","url":null}],"identifiers":[{"type":"registration","authority":"future:registry","value":"0000123"}],"incorporated":null,"addresses":[{"type":"future-role","street":null,"city":"Example City","state":null,"postal":null,"country":"US"}],"industries":[{"type":"future-scheme","code":"001","name":null}],"parent":null,"description":null,"logo":null,"socials":[],"founded":2006,"sources":[{"type":"website","url":"https://example.com/","fields":["founded"],"observed_at":"2026-09-23T17:35:06.956Z","updated_at":null,"future":true}]}`
 
-const companyDirectorySearch = `{"companies":[{"id":"co_222222222222","name":"Example","country":"US","website":null,"listings":[{"exchange":"Future Exchange","symbol":"A/B"}],"address":null,"future":true,"match":{"field":"future-field","value":"0000123","type":"future-scheme","authority":null,"exchange":null,"future":true},"legal_name":"Example Inc.","aliases":[],"jurisdiction":{"country":"US","state":null},"status":"future-status","websites":[{"domain":"example.com","url":null}],"identifiers":[{"type":"registration","authority":"future:registry","value":"0000123"}],"incorporated":null,"addresses":[{"type":"future-role","street":null,"city":"Example City","state":null,"postal":null,"country":"US"}],"industries":[{"type":"future-scheme","code":"001","name":null}],"parent":null,"description":null,"logo":null,"socials":[],"founded":{"value":"2006","precision":"year"},"sources":[{"type":"website","url":"https://example.com/","fields":["founded"],"observed_at":"2026-09-23T17:35:06.956Z","updated_at":null,"future":true}]}],"next":"opaque+/="}`
+const companyDirectorySearch = `{"companies":[{"id":"co_222222222222","name":"Example","country":"US","website":null,"listings":[{"exchange":"Future Exchange","symbol":"A/B"}],"address":null,"future":true,"match":{"field":"future-field","value":"0000123","type":"future-scheme","authority":null,"exchange":null,"future":true},"legal_name":"Example Inc.","aliases":[],"jurisdiction":{"country":"US","state":null},"status":"future-status","websites":[{"domain":"example.com","url":null}],"identifiers":[{"type":"registration","authority":"future:registry","value":"0000123"}],"incorporated":null,"addresses":[{"type":"future-role","street":null,"city":"Example City","state":null,"postal":null,"country":"US"}],"industries":[{"type":"future-scheme","code":"001","name":null}],"parent":null,"description":null,"logo":null,"socials":[],"founded":2006,"sources":[{"type":"website","url":"https://example.com/","fields":["founded"],"observed_at":"2026-09-23T17:35:06.956Z","updated_at":null,"future":true}]}],"next":"opaque+/="}`
 
 
 func TestCompanyDirectoryMethodsAndQueryEncoding(t *testing.T) {
 	ctx := context.Background()
 	client, call := newTestClient(t, okJSON(companyDirectoryProfile))
-	profile, err := client.CompanyID(ctx, "co_/ ?", CompanyIDOptions{Deep: true})
+	profile, err := client.GetCompany(ctx, "co_/ ?", CompanyIDOptions{Deep: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if call.path != "/company/id/co_%2F%20%3F" || call.rawQry != "deep=true" {
+	if call.path != "/company/id/co_%2F%20%3F" || call.rawQry != "" {
 		t.Fatalf("bad ID route: %#v", call)
 	}
 	if profile.Identifiers[0].Value != "0000123" || *profile.Status != "future-status" || profile.Socials == nil || len(profile.Socials) != 0 {
 		t.Fatalf("lost profile values: %#v", profile)
 	}
-	if profile.Founded.Precision != "year" || profile.Sources[0].UpdatedAt != nil || profile.Jurisdiction.State != nil {
+	if profile.Founded == nil || *profile.Founded != 2006 || profile.Sources[0].UpdatedAt != nil || profile.Jurisdiction.State != nil {
 		t.Fatal("lost precision/nulls")
 	}
-	if call.header.Get("X-API-Version") != "2.2.0" || call.header.Get("X-API-Key") != "test_key_123" {
+	if call.header.Get("X-API-Version") != "2.4.0" || call.header.Get("X-API-Key") != "test_key_123" {
 		t.Fatal("request contract changed")
 	}
 	_, err = client.CompanyID(ctx, "co_222222222222")
@@ -43,13 +43,13 @@ func TestCompanyDirectoryMethodsAndQueryEncoding(t *testing.T) {
 		opts CompanySearchOptions
 		want url.Values
 	}{
-		{CompanySearchOptions{Query: "A & B", Country: "US", Limit: 2, Cursor: "opaque+/=", Deep: true}, url.Values{"q": {"A & B"}, "country": {"US"}, "limit": {"2"}, "cursor": {"opaque+/="}, "deep": {"true"}}},
+		{CompanySearchOptions{Query: "A & B", Country: "US", Limit: 2, Cursor: "opaque+/=", Deep: true}, url.Values{"q": {"A & B"}, "country": {"US"}, "limit": {"2"}, "cursor": {"opaque+/="}}},
 		{CompanySearchOptions{Domain: "https://sub.example.com/a?b=1"}, url.Values{"domain": {"https://sub.example.com/a?b=1"}}},
 		{CompanySearchOptions{Ticker: "A/B", Exchange: "Future Exchange"}, url.Values{"ticker": {"A/B"}, "exchange": {"Future Exchange"}}},
 		{CompanySearchOptions{Identifier: "0000123", Authority: "future:registry"}, url.Values{"identifier": {"0000123"}, "authority": {"future:registry"}}},
 		{CompanySearchOptions{Country: "US"}, url.Values{"country": {"US"}}},
 		{CompanySearchOptions{Industry: "0700", IndustryType: "sic"}, url.Values{"industry": {"0700"}, "industry_type": {"sic"}}},
-		{CompanySearchOptions{Country: "US", Industry: "0700", IndustryType: "sic", Cursor: "opaque+/=", Limit: 2, Deep: true}, url.Values{"country": {"US"}, "industry": {"0700"}, "industry_type": {"sic"}, "cursor": {"opaque+/="}, "limit": {"2"}, "deep": {"true"}}},
+		{CompanySearchOptions{Country: "US", Industry: "0700", IndustryType: "sic", Cursor: "opaque+/=", Limit: 2, Deep: true}, url.Values{"country": {"US"}, "industry": {"0700"}, "industry_type": {"sic"}, "cursor": {"opaque+/="}, "limit": {"2"}}},
 		{CompanySearchOptions{Query: "Example", Industry: "0700", IndustryType: "sic"}, url.Values{"q": {"Example"}, "industry": {"0700"}, "industry_type": {"sic"}}},
 	}
 	for _, tc := range cases {
@@ -81,10 +81,10 @@ func TestCompanyDirectoryEmptyPartialAndFutureResponses(t *testing.T) {
 		}
 	}
 	var value CompanyProfile
-	if err := json.Unmarshal([]byte(`{"id":"co_222222222222","name":"Example","socials":[],"sources":[],"founded":{"value":"spring 2006","precision":"season"}}`), &value); err != nil {
+	if err := json.Unmarshal([]byte(`{"id":"co_222222222222","name":"Example","socials":[],"sources":[],"founded":2006}`), &value); err != nil {
 		t.Fatal(err)
 	}
-	if value.Socials == nil || value.Sources == nil || value.Founded.Precision != "season" {
+	if value.Socials == nil || value.Sources == nil || value.Founded == nil || *value.Founded != 2006 {
 		t.Fatal("lost empty/open fields")
 	}
 	var empty CompanySearch

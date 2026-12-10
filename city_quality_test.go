@@ -22,22 +22,22 @@ func TestCityQualityOptionsPreserveDefaults(t *testing.T) {
 		{"old nearest", func(c *Client) error { _, e := c.CityNearest(ctx, 48, 16); return e }, "/city", "lat=48&lon=16"},
 		{"old nearby", func(c *Client) error { _, e := c.CityNearby(ctx, "Wien"); return e }, "/city/Wien/nearby", ""},
 		{"name", func(c *Client) error {
-			_, e := c.City(ctx, "Wien", CityOptions{Country: "AT", State: "AT-9", Type: "city", Grain: "municipality", Aliases: true, Hierarchy: true, Ambiguity: "error"})
+			_, e := c.City(ctx, "Wien", CityOptions{Country: "AT", State: "AT-9", Type: "city", Level: "municipality", Aliases: true, Hierarchy: true, Ambiguity: "error"})
 			return e
-		}, "/city/Wien", "country=AT&state=AT-9&type=city&grain=municipality&aliases=true&hierarchy=true&ambiguity=error"},
-		{"id", func(c *Client) error { _, e := c.CityID(ctx, "city_pin", CityIDOptions{Hierarchy: true}); return e }, "/city/id/city_pin", "hierarchy=true"},
+		}, "/city/Wien", "country=AT&state=AT-9&type=city&level=municipality&aliases=true&ambiguity=error"},
+		{"id", func(c *Client) error { _, e := c.GetCity(ctx, "city_pin", CityIDOptions{Hierarchy: true}); return e }, "/city/id/city_pin", ""},
 		{"search", func(c *Client) error {
 			_, e := c.CitySearch(ctx, "Wie", CitySearchOptions{Country: "AT", State: "9", Type: "city", Grain: "municipality", Aliases: true, Hierarchy: true})
 			return e
-		}, "/city", "q=Wie&country=AT&state=9&type=city&grain=municipality&aliases=true&hierarchy=true"},
+		}, "/city", "q=Wie&country=AT&state=9&type=city&level=municipality&aliases=true"},
 		{"nearest", func(c *Client) error {
 			_, e := c.CityNearest(ctx, 48, 16, CityNearestOptions{Country: "AT", State: "9", Type: "city", Grain: "municipality", Hierarchy: true})
 			return e
-		}, "/city", "lat=48&lon=16&country=AT&state=9&type=city&grain=municipality&hierarchy=true"},
+		}, "/city", "lat=48&lon=16&country=AT&state=9&type=city&level=municipality"},
 		{"nearby", func(c *Client) error {
 			_, e := c.CityNearby(ctx, "Wien", CityNearbyOptions{Country: "AT", State: "9", Type: "city", Grain: "municipality", Aliases: true, Hierarchy: true, Ambiguity: "error"})
 			return e
-		}, "/city/Wien/nearby", "country=AT&state=9&type=city&grain=municipality&aliases=true&hierarchy=true&ambiguity=error"},
+		}, "/city/Wien/nearby", "country=AT&state=9&type=city&level=municipality&aliases=true&ambiguity=error"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

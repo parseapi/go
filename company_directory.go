@@ -52,6 +52,11 @@ func (c *Client) CompanyID(ctx context.Context, id string, options ...CompanyIDO
 	return out, nil
 }
 
+// GetCompany retrieves a company by its stable directory ID.
+func (c *Client) GetCompany(ctx context.Context, id string, options ...CompanyIDOptions) (*CompanyProfile, error) {
+	return c.CompanyID(ctx, id, options...)
+}
+
 // CompanySearch returns one bounded page. No match returns an empty companies
 // array; service errors remain errors. One matching domain is not ownership proof.
 func (c *Client) CompanySearch(ctx context.Context, options ...CompanySearchOptions) (*CompanySearch, error) {

@@ -13,7 +13,7 @@ func TestTimeLocationCatalogAndSeasonalEvidence(t *testing.T) {
 		calls++
 		q := r.URL.Query()
 		if r.URL.Path == "/time/zones" {
-			for k, v := range map[string]string{"country": "US", "area": "America", "offset": "+00:00", "abbreviation": "UTC", "dst": "false", "observes_dst": "false", "at": "1970-01-01T00:00:00Z", "details": "true", "sort": "offset"} {
+			for k, v := range map[string]string{"country": "US", "area": "America", "offset": "+00:00", "abbreviation": "UTC", "dst": "false", "observes_dst": "false", "datetime": "1970-01-01T00:00:00Z", "sort": "offset"} {
 				if q.Get(k) != v {
 					t.Errorf("%s=%q", k, q.Get(k))
 				}

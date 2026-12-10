@@ -29,7 +29,7 @@ func TestADPModelsKeepCoreFactsWithRootDetail(t *testing.T) {
 		{"Company", `{"company":"01234567","valid":true,"name":"Example"}`, `{"activity":"6201","gst":false,"vat":null}`, &Company{}},
 		{"Language", `{"language":"en","name":"English","direction":"ltr"}`, `{"iso3":"eng","countries":[]}`, &Language{}},
 		{"Name", `{"name":"Andrea","valid":true,"first":"Andrea"}`, `{"gender":null,"salutation":null}`, &Name{}},
-		{"Timezone", `{"timezone":"UTC","unix":0,"at":"1970-01-01T00:00:00+00:00","offset":"+00:00","dst":false}`, `{"name":"UTC","offset_seconds":0,"offset_minutes":0,"next_dst":null}`, &Timezone{}},
+		{"Timezone", `{"timezone":"UTC","unix":0,"datetime":"1970-01-01T00:00:00+00:00","offset":"+00:00","dst":false}`, `{"name":"UTC","offset_seconds":0,"offset_minutes":0,"next_dst":null}`, &Timezone{}},
 		{"DateInfo", `{"date":"1970-01-01","valid":true,"unix":0}`, `{"year":1970,"weekday":4,"leap":false}`, &DateInfo{}},
 		{"Emoji", `{"emoji":"😀","name":"grinning face","shortcodes":[]}`, `{"hex":"1F600","skins":[]}`, &Emoji{}},
 		{"Point", `{"latitude":0,"longitude":0,"timezone":"Etc/GMT"}`, `{"elevation":0.25,"city":{"name":"Place","id":"city_123","type":"city","distance":0.5}}`, &Point{}},
@@ -156,7 +156,7 @@ func TestADPOptionsSendOneExplicitDisclosure(t *testing.T) {
 			}
 			continue
 		}
-		if got.rawQry != "deep=true" && !strings.Contains(got.rawQry, "deep=true&") && !strings.Contains(got.rawQry, "&deep=true") {
+		if strings.Contains(got.rawQry, "deep=") {
 			t.Fatalf("missing explicit disclosure: %s", got.rawQry)
 		}
 	}
@@ -171,13 +171,13 @@ func TestADPChildProfilesAndConversionDepth(t *testing.T) {
 		t.Fatal("lost district zero")
 	}
 	var clock Time
-	if err := json.Unmarshal([]byte(`{"timezone":"UTC","unix":0,"to":{"timezone":"UTC","unix":0,"offset_seconds":0},"offset_seconds":0,"next_dst":null}`), &clock); err != nil {
+	if err := json.Unmarshal([]byte(`{"timezone":"UTC","unix":0,"to":[{"timezone":"UTC","unix":0,"offset_seconds":0}],"offset_seconds":0,"next_dst":null}`), &clock); err != nil {
 		t.Fatal(err)
 	}
-	if clock.To == nil || clock.To.OffsetSeconds == nil || *clock.To.OffsetSeconds != 0 {
+	if len(clock.To) == 0 || clock.To[0].OffsetSeconds == nil || *clock.To[0].OffsetSeconds != 0 {
 		t.Fatal("lost target depth")
 	}
-	if _, found := reflect.TypeOf(*clock.To).FieldByName("NextDST"); found {
+	if _, found := reflect.TypeOf(clock.To[0]).FieldByName("NextDST"); found {
 		t.Fatal("target invents a next change")
 	}
 }

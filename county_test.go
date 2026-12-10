@@ -11,14 +11,14 @@ func TestCountyRoutesPin22AndRetainMethodAliases(t *testing.T) {
 	const body = `{"county":"08031","name":"Denver County","country":"US","type":"county","timezones":["America/Denver"],"population":0}`
 	client, request := newTestClient(t, okJSON(body))
 	county, err := client.County(context.Background(), "Denver County", CountyOptions{Country: "US", State: "CO", Deep: true})
-	if err != nil || county.County != "08031" || county.District != "08031" || county.Population == nil || *county.Population != 0 {
+	if err != nil || (county.County == nil || *county.County != "08031") || (county.District == nil || *county.District != "08031") || county.Population == nil || *county.Population != 0 {
 		t.Fatalf("county: %#v %v", county, err)
 	}
-	if request.path != "/county/Denver%20County" || request.rawQry != "country=US&deep=true&state=CO" || request.header.Get("X-API-Version") != "2.2.0" {
+	if request.path != "/county/Denver%20County" || request.rawQry != "country=US&state=CO" || request.header.Get("X-API-Version") != "2.4.0" {
 		t.Fatalf("request: %#v", request)
 	}
 	old, err := client.District(context.Background(), "08031")
-	if err != nil || old.County != "08031" || request.path != "/county/08031" {
+	if err != nil || (old.County == nil || *old.County != "08031") || request.path != "/county/08031" {
 		t.Fatalf("legacy method: %#v %v", old, err)
 	}
 	listClient, listRequest := newTestClient(t, okJSON(`{"state":"CO","country":"US","counties":[{"county":"08031","name":"Denver County","type":"county","population":0}]}`))

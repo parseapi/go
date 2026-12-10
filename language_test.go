@@ -15,11 +15,11 @@ func TestDisplayLanguagePerRequest(t *testing.T) {
 		name, path, query string
 		invoke            func(*Client, string) error
 	}{
-		{"IP", "/ip/8.8.8.8", "deep=true", func(c *Client, lang string) error {
+		{"IP", "/ip/8.8.8.8", "", func(c *Client, lang string) error {
 			_, err := c.IP(ctx, "8.8.8.8", IPOptions{Lang: lang, Deep: true})
 			return err
 		}},
-		{"IPSelf", "/ip", "deep=true", func(c *Client, lang string) error {
+		{"IPSelf", "/ip", "", func(c *Client, lang string) error {
 			_, err := c.IPSelf(ctx, IPSelfOptions{Lang: lang, Deep: true})
 			return err
 		}},
@@ -31,7 +31,7 @@ func TestDisplayLanguagePerRequest(t *testing.T) {
 			_, err := c.ContinentCountries(ctx, "EU", ContinentCountriesOptions{Lang: lang})
 			return err
 		}},
-		{"Country", "/country/DE", "deep=true", func(c *Client, lang string) error {
+		{"Country", "/country/DE", "", func(c *Client, lang string) error {
 			_, err := c.Country(ctx, "DE", CountryOptions{Lang: lang, Deep: true})
 			return err
 		}},
@@ -43,7 +43,7 @@ func TestDisplayLanguagePerRequest(t *testing.T) {
 			_, err := c.State(ctx, "CA", StateOptions{Lang: lang, Country: "US"})
 			return err
 		}},
-		{"StateDistricts", "/state/CA/counties", "country=US&deep=true", func(c *Client, lang string) error {
+		{"StateDistricts", "/state/CA/counties", "country=US", func(c *Client, lang string) error {
 			_, err := c.StateDistricts(ctx, "CA", StateDistrictsOptions{Lang: lang, Country: "US", Deep: true})
 			return err
 		}},
@@ -55,7 +55,7 @@ func TestDisplayLanguagePerRequest(t *testing.T) {
 			_, err := c.City(ctx, "München", CityOptions{Lang: lang, Country: "DE"})
 			return err
 		}},
-		{"CityID", "/city/id/city_fixture", "deep=true", func(c *Client, lang string) error {
+		{"CityID", "/city/id/city_fixture", "", func(c *Client, lang string) error {
 			_, err := c.CityID(ctx, "city_fixture", CityIDOptions{Lang: lang, Deep: true})
 			return err
 		}},
@@ -83,7 +83,7 @@ func TestDisplayLanguagePerRequest(t *testing.T) {
 			_, err := c.PostalDistance(ctx, "28202", "10001", PostalDistanceOptions{Lang: lang, Country: "US"})
 			return err
 		}},
-		{"Company", "/company/732829320", "country=FR&deep=true", func(c *Client, lang string) error {
+		{"Company", "/company/732829320", "country=FR", func(c *Client, lang string) error {
 			_, err := c.Company(ctx, "732829320", CompanyOptions{Lang: lang, Country: "FR", Deep: true})
 			return err
 		}},
@@ -95,23 +95,23 @@ func TestDisplayLanguagePerRequest(t *testing.T) {
 			_, err := c.Language(ctx, "ja", LanguageOptions{Lang: lang})
 			return err
 		}},
-		{"Time", "/time/America%2FNew_York", "at=2026-01-01T12%3A00&deep=true&to=UTC", func(c *Client, lang string) error {
+		{"Time", "/time/America%2FNew_York", "datetime=2026-01-01T12%3A00&to=UTC", func(c *Client, lang string) error {
 			_, err := c.Time(ctx, "America/New_York", TimeOptions{Lang: lang, At: "2026-01-01T12:00", To: "UTC", Deep: true})
 			return err
 		}},
-		{"TimeAt", "/time", "at=2026-01-01T12%3A00Z&lat=0&lon=0", func(c *Client, lang string) error {
+		{"TimeAt", "/time", "datetime=2026-01-01T12%3A00Z&lat=0&lon=0", func(c *Client, lang string) error {
 			_, err := c.TimeAt(ctx, 0, 0, TimeAtOptions{Lang: lang, At: "2026-01-01T12:00Z"})
 			return err
 		}},
-		{"Timezone", "/timezone/UTC", "deep=true", func(c *Client, lang string) error {
+		{"Timezone", "/timezone/UTC", "", func(c *Client, lang string) error {
 			_, err := c.Timezone(ctx, "UTC", TimezoneOptions{Lang: lang, Deep: true})
 			return err
 		}},
-		{"TimezoneAt", "/timezone", "deep=true&lat=0&lon=0", func(c *Client, lang string) error {
+		{"TimezoneAt", "/timezone", "lat=0&lon=0", func(c *Client, lang string) error {
 			_, err := c.TimezoneAt(ctx, 0, 0, TimezoneAtOptions{Lang: lang, Deep: true})
 			return err
 		}},
-		{"Date", "/date/03%2F04%2F2026", "deep=true&format=dmy&to=2026-05-01", func(c *Client, lang string) error {
+		{"Date", "/date/03%2F04%2F2026", "format=dmy&to=2026-05-01", func(c *Client, lang string) error {
 			_, err := c.Date(ctx, "03/04/2026", DateOptions{Lang: lang, Format: "dmy", To: "2026-05-01", Deep: true})
 			return err
 		}},
@@ -119,11 +119,11 @@ func TestDisplayLanguagePerRequest(t *testing.T) {
 			_, err := c.DateToday(ctx, DateTodayOptions{Lang: lang, To: "2026-05-01"})
 			return err
 		}},
-		{"Point", "/point", "deep=true&lat=0&lon=0", func(c *Client, lang string) error {
+		{"Point", "/point", "lat=0&lon=0", func(c *Client, lang string) error {
 			_, err := c.Point(ctx, 0, 0, PointOptions{Lang: lang, Deep: true})
 			return err
 		}},
-		{"Emoji", "/emoji/%F0%9F%98%80", "deep=true", func(c *Client, lang string) error {
+		{"Emoji", "/emoji/%F0%9F%98%80", "", func(c *Client, lang string) error {
 			_, err := c.Emoji(ctx, "😀", EmojiOptions{Lang: lang, Deep: true})
 			return err
 		}},
@@ -161,7 +161,7 @@ func TestDisplayLanguageKeepsNativeNullAndInputOptions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Country != "DE" || result.Name != "Allemagne" || result.NameLocal == nil || *result.NameLocal != "Deutschland" || result.CurrencyName != nil {
+	if result.Country != "DE" || result.Name == nil || *result.Name != "Allemagne" || result.NameLocal == nil || *result.NameLocal != "Deutschland" || result.CurrencyName != nil {
 		t.Fatalf("changed localized/native/null fields: %#v", result)
 	}
 	if _, err := client.Date(ctx, "03/04/2026", DateOptions{Format: "dmy", Lang: "en-US"}); err != nil {

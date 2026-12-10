@@ -48,7 +48,7 @@ type IP struct {
 	Country        *string `json:"country"`
 	CountryName    *string `json:"country_name"`
 	Continent      *string `json:"continent"`
-	ASN            *string `json:"asn"`
+	ASN *uint32 `json:"asn"`
 	ASNName        *string `json:"asn_name"`
 	State          *string `json:"state"`
 	City           *string `json:"city"`
@@ -72,18 +72,18 @@ type IP struct {
 type Continent struct {
 	_          [0]func()
 	Continent  string   `json:"continent"`
-	Name       string   `json:"name"`
-	Region     string   `json:"region"`
-	Subregion  string   `json:"subregion"`
+	Name       *string   `json:"name"`
+	Region     *string   `json:"region"`
+	Subregion  *string   `json:"subregion"`
 	Population *int64   `json:"population"`
 	Area       *float64 `json:"area"`
-	Emoji      string   `json:"emoji"`
+	Emoji      *string   `json:"emoji"`
 }
 
 type ContinentCountryItem struct {
 	_       [0]func()
-	Country string  `json:"country"`
-	Name    string  `json:"name"`
+	Country *string  `json:"country"`
+	Name    *string  `json:"name"`
 	Flag    *string `json:"flag"`
 	// Deprecated: use Flag.
 	Emoji       *string `json:"-"`
@@ -99,9 +99,9 @@ type ContinentCountries struct {
 type Country struct {
 	_              [0]func()
 	Country        string  `json:"country"`
-	Name           string  `json:"name"`
+	Name           *string  `json:"name"`
 	NameLocal      *string `json:"name_local"`
-	Continent      string  `json:"continent"`
+	Continent      *string  `json:"continent"`
 	Currency       *string `json:"currency"`
 	CurrencyName   *string `json:"currency_name"`
 	CurrencySymbol *string `json:"currency_symbol"`
@@ -177,8 +177,8 @@ type CountryTax struct {
 
 type CountryStateItem struct {
 	_     [0]func()
-	State string  `json:"state"`
-	Name  string  `json:"name"`
+	State *string  `json:"state"`
+	Name  *string  `json:"name"`
 	Type  *string `json:"type"`
 }
 
@@ -198,10 +198,10 @@ type StateCapital struct {
 type State struct {
 	_           [0]func()
 	State       string        `json:"state"`
-	Name        string        `json:"name"`
+	Name        *string        `json:"name"`
 	NameLocal   *string       `json:"name_local"`
 	Type        *string       `json:"type"`
-	Country     string        `json:"country"`
+	Country     *string        `json:"country"`
 	CountryName *string       `json:"country_name"`
 	Latitude    *float64      `json:"latitude"`
 	Longitude   *float64      `json:"longitude"`
@@ -222,21 +222,21 @@ type State struct {
 
 type StateCountyItem struct {
 	_          [0]func()
-	County     string  `json:"county"`
+	County     *string  `json:"county"`
 	ISOCode    *string `json:"iso_code"`
-	Name       string  `json:"name"`
+	Name       *string  `json:"name"`
 	Type       *string `json:"type"`
 	Population *int64  `json:"population"`
 
 	// Deprecated: use County. Retained as a read adapter, never a second JSON field.
-	District string `json:"-"`
+	District *string `json:"-"`
 }
 
 type StateCounties struct {
 	_           [0]func()
 	State       string            `json:"state"`
 	StateName   *string           `json:"state_name"`
-	Country     string            `json:"country"`
+	Country     *string            `json:"country"`
 	CountryName *string           `json:"country_name"`
 	Counties    []StateCountyItem `json:"counties"`
 
@@ -246,13 +246,13 @@ type StateCounties struct {
 
 type County struct {
 	_           [0]func()
-	County      string       `json:"county"`
+	County      *string       `json:"county"`
 	ISOCode     *string      `json:"iso_code"`
-	Name        string       `json:"name"`
+	Name        *string       `json:"name"`
 	Type        *string      `json:"type"`
 	State       *string      `json:"state"`
 	StateName   *string      `json:"state_name"`
-	Country     string       `json:"country"`
+	Country     *string       `json:"country"`
 	CountryName *string      `json:"country_name"`
 	Latitude    *float64     `json:"latitude"`
 	Longitude   *float64     `json:"longitude"`
@@ -265,26 +265,26 @@ type County struct {
 	PropertyTax *PropertyTax `json:"property_tax"`
 
 	// Deprecated: use County. Retained as a read adapter, never a second JSON field.
-	District string `json:"-"`
+	District *string `json:"-"`
 }
 
 type City struct {
 	Match       *CityMatch `json:"match"`
 	_           [0]func()
-	Name        string   `json:"name"`
+	Name        *string   `json:"name"`
 	NameLocal   *string  `json:"name_local"`
 	Type        *string  `json:"type"`
 	State       *string  `json:"state"`
 	StateName   *string  `json:"state_name"`
 	County      *string  `json:"county"`
 	CountyName  *string  `json:"county_name"`
-	Country     string   `json:"country"`
+	Country     *string   `json:"country"`
 	CountryName *string  `json:"country_name"`
 	Latitude    *float64 `json:"latitude"`
 	Longitude   *float64 `json:"longitude"`
 	Timezone    *string  `json:"timezone"`
 	// ID is the minted parse id (city_ + 12 chars). Stable pin via /city/id/{id}.
-	ID string `json:"id"`
+	ID *string `json:"id"`
 
 	// Grain and Parent are present when hierarchy is requested.
 	Grain                *string     `json:"grain,omitempty"`
@@ -305,6 +305,7 @@ type City struct {
 	District *string `json:"-"`
 	// Deprecated: use CountyName. Retained as a read adapter, never a second JSON field.
 	DistrictName *string `json:"-"`
+	Level *string `json:"level,omitempty"`
 }
 
 // CityNearest is a City plus the distance from the query point.
@@ -318,21 +319,27 @@ type CityNearest struct {
 type CitySearch struct {
 	_          [0]func()
 	Q          string  `json:"q"`
+	Match      string  `json:"match,omitempty"`
 	Country    string  `json:"country,omitempty"`
 	State      string  `json:"state,omitempty"`
 	Cities     []City  `json:"cities"`
 	NextCursor *string `json:"next_cursor,omitempty"`
+	Next *string `json:"next,omitempty"`
+	Level *string `json:"level,omitempty"`
+	Type *string `json:"type,omitempty"`
+	Aliases *bool `json:"aliases,omitempty"`
 }
 
 type CityNearby struct {
 	_          [0]func()
-	City       string        `json:"city"`
+	City       *string        `json:"city"`
 	State      *string       `json:"state"`
-	Country    string        `json:"country"`
+	Country    *string        `json:"country"`
 	Radius     float64       `json:"radius"`
 	Unit       string        `json:"unit"`
 	Nearby     []CityNearest `json:"nearby"`
 	NextCursor *string       `json:"next_cursor,omitempty"`
+	Next *string `json:"next,omitempty"`
 }
 
 // PostalMetro describes an area's share of ZIP addresses. Category shares are independent fractions.
@@ -539,6 +546,8 @@ type HLR struct {
 	OriginalNetwork *string `json:"original_network"`
 	MCC             *string `json:"mcc"`
 	MNC             *string `json:"mnc"`
+	Assigned *bool `json:"assigned,omitempty"`
+	Reachable *bool `json:"reachable,omitempty"`
 }
 
 type MXRecord struct {
@@ -591,6 +600,7 @@ type Domain struct {
 	// True means unregistered, false means registered, nil means unknown.
 	Available    *bool               `json:"available"`
 	Registration *DomainRegistration `json:"registration"`
+	Registered *bool `json:"registered,omitempty"`
 }
 
 type ASN struct {
@@ -646,13 +656,26 @@ type MX struct {
 	MX     []MXRecord `json:"mx"`
 }
 
+type UserAgentClient struct {
+	_        [0]func()
+	Name     *string                 `json:"name"`
+	Type     *string                 `json:"type"`
+	Version  *string                 `json:"version"`
+	Category *string                 `json:"category"`
+	Vendor   *string                 `json:"vendor"`
+	URL      *string                 `json:"url"`
+	Engine   *UserAgentEngineDeep    `json:"engine"`
+	Brands   []UserAgentBrowserBrand `json:"brands"`
+}
+
 type UserAgentDeviceDeep struct {
-	_           [0]func()
-	Type        *string `json:"type"`
-	Brand       *string `json:"brand"`
-	Model       *string `json:"model"`
-	CPU         *string `json:"cpu"`
-	Touchscreen *bool   `json:"touchscreen"`
+	_            [0]func()
+	Architecture *string `json:"architecture,omitempty"`
+	Type         *string `json:"type"`
+	Brand        *string `json:"brand"`
+	Model        *string `json:"model"`
+	CPU          *string `json:"cpu"`
+	Touchscreen  *bool   `json:"touchscreen"`
 }
 
 type UserAgentOSDeep struct {
@@ -694,6 +717,7 @@ type UserAgentDeep struct {
 }
 
 type UserAgent struct {
+	Client *UserAgentClient `json:"client,omitempty"`
 	_          [0]func()
 	UserAgent  string                `json:"useragent"`
 	Device     *UserAgentDeviceDeep  `json:"device"`
@@ -711,7 +735,7 @@ type UserAgent struct {
 type Language struct {
 	_         [0]func()
 	Language  string  `json:"language"`
-	Name      string  `json:"name"`
+	Name      *string  `json:"name"`
 	NameLocal *string `json:"name_local"`
 	Script    *string `json:"script"`
 	Direction string  `json:"direction"`
@@ -740,10 +764,11 @@ type Name struct {
 
 type TimezoneNextDST struct {
 	_            [0]func()
-	At           string `json:"at"`
+	At           string `json:"-"`
 	DST          bool   `json:"dst"`
 	Offset       string `json:"offset"`
-	Abbreviation string `json:"abbreviation"`
+	Abbreviation *string `json:"abbreviation"`
+	Datetime *string `json:"datetime,omitempty"`
 }
 
 // Time contains the local clock and timezone facts. Nil clock fields mean no resolved zone.
@@ -754,8 +779,9 @@ type TimeZones struct {
 	_                       [0]func()
 	TimezoneDatabaseVersion string          `json:"timezone_database_version"`
 	Timezones               []string        `json:"timezones,omitempty"`
-	At                      *string         `json:"at,omitempty"`
+	At                      *string         `json:"-"`
 	Zones                   []TimeZoneEntry `json:"zones,omitempty"`
+	Datetime *string `json:"datetime,omitempty"`
 }
 
 type Timezone struct {
@@ -767,9 +793,9 @@ type Timezone struct {
 	DST                     *bool                      `json:"dst"`
 	Latitude                *float64                   `json:"latitude,omitempty"`
 	Longitude               *float64                   `json:"longitude,omitempty"`
-	At                      *string                    `json:"at,omitempty"`
+	At                      *string                    `json:"-"`
 	Unix                    *int64                     `json:"unix,omitempty"`
-	To                      *TimezoneConversionTarget  `json:"to,omitempty"`
+	To []TimezoneConversionTarget `json:"to,omitempty"`
 	Targets                 []TimezoneConversionTarget `json:"targets,omitempty"`
 	StandardOffset          *string                    `json:"standard_offset"`
 	StandardOffsetSeconds   *int                       `json:"standard_offset_seconds"`
@@ -781,6 +807,7 @@ type Timezone struct {
 	OffsetSeconds           *int                       `json:"offset_seconds,omitempty"`
 	OffsetMinutes           *int                       `json:"offset_minutes"`
 	NextDST                 *TimezoneNextDST           `json:"next_dst"`
+	Datetime *string `json:"datetime,omitempty"`
 }
 
 // DateInfo contains calendar facts for a date. Calendar fields are nil
@@ -821,6 +848,7 @@ type HolidayYear struct {
 	Country  string    `json:"country"`
 	Year     int       `json:"year"`
 	Holidays []Holiday `json:"holidays"`
+	Month *int `json:"month,omitempty"`
 }
 
 type HolidayDate struct {
@@ -828,6 +856,8 @@ type HolidayDate struct {
 	Country string   `json:"country"`
 	Date    string   `json:"date"`
 	Holiday *Holiday `json:"holiday"`
+	Holidays []Holiday `json:"holidays,omitempty"`
+	Completeness *string `json:"completeness,omitempty"`
 }
 
 type Elevation struct {
@@ -1025,7 +1055,7 @@ type EmojiSkin struct {
 type Emoji struct {
 	_           [0]func()
 	Emoji       string                  `json:"emoji"`
-	Name        string                  `json:"name"`
+	Name        *string                  `json:"name"`
 	Shortcodes  []string                `json:"shortcodes"`
 	Category    *string                 `json:"category"`
 	Artwork     map[string]EmojiArtwork `json:"artwork"`
@@ -1045,11 +1075,14 @@ type EmojiBrowse struct {
 	Emojis     []Emoji `json:"emojis"`
 	Total      int     `json:"total"`
 	NextOffset *int    `json:"next_offset"`
+	Next *string `json:"next,omitempty"`
 }
 type EmojiVariant struct {
-	_     [0]func()
-	Emoji string   `json:"emoji"`
-	Tones []string `json:"tones"`
+	_       [0]func()
+	Emoji   string   `json:"emoji"`
+	Tones   []string `json:"tones"`
+	Unicode *string  `json:"unicode,omitempty"`
+	Hex     *string  `json:"hex,omitempty"`
 }
 type EmojiCategory struct {
 	_             [0]func()
@@ -1082,6 +1115,7 @@ type EmojiSearch struct {
 	_          [0]func()
 	Q          string  `json:"q"`
 	Emojis     []Emoji `json:"emojis"`
+	Next *string `json:"next,omitempty"`
 }
 
 type TimezoneConversionTarget struct {
@@ -1090,11 +1124,12 @@ type TimezoneConversionTarget struct {
 	Abbreviation  *string `json:"abbreviation"`
 	Offset        string  `json:"offset"`
 	DST           bool    `json:"dst"`
-	At            string  `json:"at"`
+	At            string  `json:"-"`
 	Unix          *int64  `json:"unix,omitempty"`
 	Name          *string `json:"name"`
 	OffsetSeconds *int    `json:"offset_seconds,omitempty"`
 	OffsetMinutes *int    `json:"offset_minutes"`
+	Datetime *string `json:"datetime,omitempty"`
 }
 
 type WeatherAir struct {
@@ -1146,6 +1181,7 @@ type Address struct {
 	District *string `json:"-"`
 	// Deprecated: use CountyName. Retained as a read adapter, never a second JSON field.
 	DistrictName *string `json:"-"`
+	Electoral *PointElectoral `json:"electoral,omitempty"`
 }
 
 type AddressSuggestion struct {
@@ -1270,6 +1306,7 @@ type NAICSSearch struct {
 	Year    int                 `json:"year"`
 	Country string              `json:"country"`
 	Results []NAICSSearchResult `json:"results"`
+	Industries []NAICSSearchResult `json:"industries"`
 }
 
 type CountryDeep struct {
@@ -1489,9 +1526,10 @@ type NameDeep struct {
 
 type TimeResolutionAlternative struct {
 	_      [0]func()
-	At     *string `json:"at"`
+	At     *string `json:"-"`
 	Unix   *int64  `json:"unix"`
 	Offset *string `json:"offset"`
+	Datetime *string `json:"datetime,omitempty"`
 }
 
 type TimeResolution struct {
@@ -1642,7 +1680,7 @@ type TimeZoneEntry struct {
 	Timezone      string   `json:"timezone"`
 	Countries     []string `json:"countries"`
 	Area          *string  `json:"area"`
-	Abbreviation  string   `json:"abbreviation"`
+	Abbreviation  *string   `json:"abbreviation"`
 	Offset        string   `json:"offset"`
 	OffsetSeconds int      `json:"offset_seconds"`
 	DST           bool     `json:"dst"`
@@ -1650,18 +1688,20 @@ type TimeZoneEntry struct {
 }
 type TimeTransitionState struct {
 	_             [0]func()
-	At            *string `json:"at"`
+	At            *string `json:"-"`
 	Offset        *string `json:"offset"`
 	OffsetSeconds *int    `json:"offset_seconds"`
 	Abbreviation  *string `json:"abbreviation"`
 	DST           *bool   `json:"dst"`
+	Datetime *string `json:"datetime,omitempty"`
 }
 type TimeTransition struct {
 	_             [0]func()
-	At            *string              `json:"at"`
+	At            *string              `json:"-"`
 	Before        *TimeTransitionState `json:"before"`
 	After         *TimeTransitionState `json:"after"`
 	ChangeSeconds *int                 `json:"change_seconds"`
+	Datetime *string `json:"datetime,omitempty"`
 }
 type TimeSeason struct {
 	_     [0]func()
@@ -1740,9 +1780,9 @@ type EmojiNotice struct {
 }
 type EmojiFlagLicense struct {
 	_           [0]func()
-	License     string `json:"license"`
-	LicenseURL  string `json:"license_url"`
-	Description string `json:"description"`
+	License     *string `json:"license"`
+	LicenseURL  *string `json:"license_url"`
+	Description *string `json:"description"`
 }
 
 type EmojiArtworkCoverage struct {
@@ -1842,6 +1882,7 @@ type CityParent struct {
 	State     *string `json:"state"`
 	Type      *string `json:"type"`
 	Grain     *string `json:"grain"`
+	Level *string `json:"level,omitempty"`
 }
 
 // CityList is a page from the curated City collection.
@@ -1857,6 +1898,8 @@ type CityList struct {
 	Grain      *string        `json:"grain,omitempty"`
 	Cities []City `json:"cities"`
 	NextCursor *string        `json:"next_cursor"`
+	Next *string `json:"next,omitempty"`
+	Level *string `json:"level,omitempty"`
 }
 
 // CityNearbyCoords is a page of cities around the supplied coordinate.
@@ -1871,15 +1914,16 @@ type CityNearbyCoords struct {
 	Unit       string         `json:"unit"`
 	Nearby []CityNearest `json:"nearby"`
 	NextCursor *string        `json:"next_cursor"`
+	Next *string `json:"next,omitempty"`
 }
 
 
 
 type Currency struct {
 	_            [0]func()
-	Currency     string   `json:"currency"`
+	Currency     *string   `json:"currency"`
 	ISONumeric   *int     `json:"iso_numeric"`
-	Name         string   `json:"name"`
+	Name         *string   `json:"name"`
 	NamePlural   *string  `json:"name_plural"`
 	Symbol       *string  `json:"symbol"`
 	SymbolNative *string  `json:"symbol_native"`
@@ -1892,7 +1936,7 @@ type CurrencyRate struct {
 	Base      string   `json:"base"`
 	Quote     string   `json:"quote"`
 	Rate      float64  `json:"rate"`
-	Date      string   `json:"date"`
+	Date      *string   `json:"date"`
 	Amount    *float64 `json:"amount,omitempty"`
 	Converted *float64 `json:"converted,omitempty"`
 	Source    string   `json:"source,omitempty"`

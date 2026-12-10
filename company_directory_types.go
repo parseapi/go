@@ -183,7 +183,7 @@ type CompanyProfileDeep struct {
 	Socials       []string                     `json:"socials,omitempty"`
 	Phones        []CompanyProfilePhone        `json:"phones,omitempty"`
 	Emails        []CompanyProfileEmail        `json:"emails,omitempty"`
-	Founded       *CompanyProfileFounding      `json:"founded,omitempty"`
+	Founded       *int      `json:"founded,omitempty"`
 	Employees     *CompanyProfileEmployees     `json:"employees,omitempty"`
 	Registrations []CompanyProfileRegistration `json:"registrations,omitempty"`
 	// Attribution for projected enrichment fields only, not the entire legal profile.
@@ -228,7 +228,7 @@ type CompanyProfile struct {
 	Socials        []string                     `json:"socials,omitempty"`
 	Phones         []CompanyProfilePhone        `json:"phones,omitempty"`
 	Emails         []CompanyProfileEmail        `json:"emails,omitempty"`
-	Founded        *CompanyProfileFounding      `json:"founded,omitempty"`
+	Founded        *int      `json:"founded,omitempty"`
 	Employees      *CompanyProfileEmployees     `json:"employees,omitempty"`
 	Registrations  []CompanyProfileRegistration `json:"registrations,omitempty"`
 	Sources        []CompanyProfileSource       `json:"sources,omitempty"`
@@ -264,7 +264,7 @@ type CompanyCandidate struct {
 	Socials        []string                     `json:"socials,omitempty"`
 	Phones         []CompanyProfilePhone        `json:"phones,omitempty"`
 	Emails         []CompanyProfileEmail        `json:"emails,omitempty"`
-	Founded        *CompanyProfileFounding      `json:"founded,omitempty"`
+	Founded        *int      `json:"founded,omitempty"`
 	Employees      *CompanyProfileEmployees     `json:"employees,omitempty"`
 	Registrations  []CompanyProfileRegistration `json:"registrations,omitempty"`
 	Sources        []CompanyProfileSource       `json:"sources,omitempty"`

@@ -15,7 +15,7 @@ func TestNameCountryAndNullableEvidence(t *testing.T) {
 	if result.Gender != nil || result.Salutation != nil {
 		t.Fatalf("lost name facts: %#v", result)
 	}
-	if call.path != "/name/%E7%8E%8B" || call.rawQry != "country=CN&deep=true" {
+	if call.path != "/name/%E7%8E%8B" || call.rawQry != "country=CN" {
 		t.Fatalf("bad country request: %#v", call)
 	}
 	if _, err := client.Name(context.Background(), "Andrea"); err != nil {
@@ -40,7 +40,7 @@ func TestNameFormattingLocaleAndNullableResults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if call.path != "/name/Robert%20James%20Smith" || call.rawQry != "country=US&deep=true&name_locale=en-GB" {
+	if call.path != "/name/Robert%20James%20Smith" || call.rawQry != "country=US&name_locale=en-GB" {
 		t.Fatalf("bad formatting request: %#v", call)
 	}
 	if result.Short == nil || *result.Short != "R.J. Smith" || result.Directory == nil || *result.Directory != "Smith, Robert James" || result.Initials == nil || *result.Initials != "RJS" {

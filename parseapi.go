@@ -28,7 +28,7 @@ const (
 )
 
 // The response types' wire contract. Changes require a reviewed major SDK release.
-const apiVersion = "2.2.0"
+const apiVersion = "2.4.0"
 
 var retryStatus = map[int]bool{429: true, 500: true, 502: true, 503: true, 504: true}
 
@@ -44,6 +44,8 @@ type Error struct {
 	RetryAfter *string
 	// Candidates is populated only for structured HTTP409 ambiguous_city errors.
 	Candidates []CityAmbiguityCandidate
+	Matches []LookupMatch
+	Countries []string
 }
 
 func (e *Error) Error() string {
@@ -215,12 +217,13 @@ func meteredRequest(path string, query url.Values) bool {
 }
 
 func (c *Client) get(ctx context.Context, path string, query url.Values, headers map[string]string, out any) error {
-	if path == "/email/verify" || path == "/emoji/parse" || path == "/emoji/convert" {
+	if path == "/email/verify" || path == "/emoji/parse" || path == "/emoji/convert" || path == "/useragent" {
 		field := "text"
-		if path == "/email/verify" { field = "email" }
+		if path == "/email/verify" { field = "email" } else if path == "/useragent" { field = "ua" }
 		value := query.Get(field)
 		copyQuery := make(url.Values, len(query)+1)
 		for key, values := range query { copyQuery[key] = values }
+		copyQuery.Del("deep")
 		copyQuery.Set(field, value)
 		query = copyQuery
 		if !utf8.ValidString(value) || len(c.baseURL+path+"?"+query.Encode()) > 8000 {
@@ -253,6 +256,9 @@ func (c *Client) request(ctx context.Context, method, path string, query url.Val
 	if !c.retriesSet && meteredRequest(path, query) {
 		retries = 0
 	}
+	query.Del("deep")
+	query.Del("details")
+	query.Del("page")
 	target := c.baseURL + path
 	if len(query) > 0 {
 		target += "?" + query.Encode()
@@ -315,6 +321,8 @@ func (c *Client) request(ctx context.Context, method, path string, query url.Val
 			Docs       string            `json:"docs"`
 			RequestID  string            `json:"request_id"`
 			Candidates []json.RawMessage `json:"candidates"`
+			Matches json.RawMessage `json:"matches"`
+			Countries json.RawMessage `json:"countries"`
 		}
 		if json.NewDecoder(res.Body).Decode(&body) == nil {
 			if body.Code != "" {
@@ -325,6 +333,20 @@ func (c *Client) request(ctx context.Context, method, path string, query url.Val
 			}
 			apiErr.Docs = body.Docs
 			apiErr.RequestID = body.RequestID
+			if apiErr.Status == 409 {
+				var rows []json.RawMessage
+				if json.Unmarshal(body.Matches, &rows) == nil { apiErr.Matches = lookupMatches(apiErr.Code, rows) }
+				var codes []json.RawMessage
+				if apiErr.Code == "ambiguous_postal" && json.Unmarshal(body.Countries, &codes) == nil && codes != nil {
+					apiErr.Countries = make([]string, 0, len(codes))
+					for _, raw := range codes {
+						var code string
+						if json.Unmarshal(raw, &code) == nil && len(code) == 2 && code[0] >= 'A' && code[0] <= 'Z' && code[1] >= 'A' && code[1] <= 'Z' {
+							apiErr.Countries = append(apiErr.Countries, code)
+						}
+					}
+				}
+			}
 			if apiErr.Status == 409 && apiErr.Code == "ambiguous_city" && body.Candidates != nil {
 				apiErr.Candidates = cityErrorCandidates(body.Candidates)
 			}
@@ -335,6 +357,13 @@ func (c *Client) request(ctx context.Context, method, path string, query url.Val
 }
 
 func seg(value string) string { return url.PathEscape(value) }
+
+func preferredOption(current, legacy string) string {
+	if current != "" {
+		return current
+	}
+	return legacy
+}
 
 func values(pairs ...string) url.Values {
 	query := url.Values{}
@@ -584,7 +613,9 @@ type CityOptions struct {
 	State     string
 	Deep      bool
 	Type      string
-	Grain     string
+	Level string
+	// Deprecated: use Level.
+	Grain string
 	Hierarchy bool
 	Aliases   bool
 	Ambiguity string
@@ -601,7 +632,7 @@ func (c *Client) City(ctx context.Context, name string, options ...CityOptions) 
 		deep = "true"
 	}
 	out := &City{}
-	if err := c.get(ctx, "/city/"+seg(name), values("romanized", cityFlag(opts.Romanized), "lang", opts.Lang, "country", opts.Country, "state", opts.State, "deep", deep, "type", opts.Type, "grain", opts.Grain, "hierarchy", cityFlag(opts.Hierarchy), "aliases", cityFlag(opts.Aliases), "ambiguity", opts.Ambiguity), nil, out); err != nil {
+	if err := c.get(ctx, "/city/"+seg(name), values("lang", opts.Lang, "country", opts.Country, "state", opts.State, "deep", deep, "type", opts.Type, "level", preferredOption(opts.Level, opts.Grain), "aliases", cityFlag(opts.Aliases), "ambiguity", opts.Ambiguity), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -628,10 +659,15 @@ func (c *Client) CityID(ctx context.Context, id string, options ...CityIDOptions
 		deep = "true"
 	}
 	out := &City{}
-	if err := c.get(ctx, "/city/id/"+seg(id), values("romanized", cityFlag(opts.Romanized), "lang", opts.Lang, "deep", deep, "hierarchy", cityFlag(opts.Hierarchy)), nil, out); err != nil {
+	if err := c.get(ctx, "/city/id/"+seg(id), values("lang", opts.Lang, "deep", deep), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
+}
+
+// GetCity retrieves a city by its stable directory ID.
+func (c *Client) GetCity(ctx context.Context, id string, options ...CityIDOptions) (*City, error) {
+	return c.CityID(ctx, id, options...)
 }
 
 // CitySearchOptions configures CitySearch. Omitted fields use API defaults.
@@ -644,7 +680,9 @@ type CitySearchOptions struct {
 	Limit            int
 	Deep             bool
 	Type             string
-	Grain            string
+	Level string
+	// Deprecated: use Level.
+	Grain string
 	Hierarchy        bool
 	Aliases          bool
 	MinPopulation    *int64
@@ -679,8 +717,8 @@ func (c *Client) CitySearch(ctx context.Context, query string, options ...CitySe
 		deep = "true"
 	}
 	out := &CitySearch{}
-	params := values("lang", opts.Lang, "q", query, "country", opts.Country, "state", opts.State, "limit", limit, "deep", deep, "type", opts.Type, "grain", opts.Grain, "hierarchy", cityFlag(opts.Hierarchy), "aliases", cityFlag(opts.Aliases))
-	cityCollectionQuery(params, opts.MinPopulation, opts.MaxPopulation, opts.BBox, opts.Sort, opts.Page, opts.Cursor)
+	params := values("lang", opts.Lang, "q", query, "country", opts.Country, "state", opts.State, "limit", limit, "deep", deep, "type", opts.Type, "level", preferredOption(opts.Level, opts.Grain), "aliases", cityFlag(opts.Aliases))
+	cityCollectionQuery(params, opts.MinPopulation, opts.MaxPopulation, opts.BBox, opts.Sort, opts.Cursor)
 	cityExtraQuery(params, opts.Countries, opts.ExcludeCountries, opts.Timezones, opts.MinElevation, opts.MaxElevation)
 	if opts.Match != "" {
 		params.Set("match", opts.Match)
@@ -715,7 +753,9 @@ type CityNearestOptions struct {
 	Country   string
 	State     string
 	Type      string
-	Grain     string
+	Level string
+	// Deprecated: use Level.
+	Grain string
 	Hierarchy bool
 }
 
@@ -730,7 +770,7 @@ func (c *Client) CityNearest(ctx context.Context, lat float64, lon float64, opti
 		deep = "true"
 	}
 	out := &CityNearest{}
-	if err := c.get(ctx, "/city", values("romanized", cityFlag(opts.Romanized), "lang", opts.Lang, "lat", f(lat), "lon", f(lon), "deep", deep, "country", opts.Country, "state", opts.State, "type", opts.Type, "grain", opts.Grain, "hierarchy", cityFlag(opts.Hierarchy)), nil, out); err != nil {
+	if err := c.get(ctx, "/city", values("lang", opts.Lang, "lat", f(lat), "lon", f(lon), "deep", deep, "country", opts.Country, "state", opts.State, "type", opts.Type, "level", preferredOption(opts.Level, opts.Grain)), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -748,7 +788,9 @@ type CityNearbyOptions struct {
 	Limit            int
 	Deep             bool
 	Type             string
-	Grain            string
+	Level string
+	// Deprecated: use Level.
+	Grain string
 	Hierarchy        bool
 	Aliases          bool
 	Ambiguity        string
@@ -765,6 +807,38 @@ type CityNearbyOptions struct {
 	Timezones        []string
 	MinElevation     *float64
 	MaxElevation     *float64
+}
+
+// CityNearbyIDOptions controls the radius and paging around a selected City.
+type CityNearbyIDOptions struct {
+	_      [0]func()
+	Radius float64
+	Unit   string
+	Limit  int
+	Cursor string
+	Page   bool
+	Lang   string
+}
+
+// CityNearbyID finds neighbors of an exact City using HTTP 2.4.
+func (c *Client) CityNearbyID(ctx context.Context, id string, options ...CityNearbyIDOptions) (*CityNearby, error) {
+	opts, err := oneOption(options)
+	if err != nil {
+		return nil, err
+	}
+	query := values("unit", opts.Unit, "cursor", opts.Cursor, "lang", opts.Lang)
+	if opts.Radius != 0 {
+		query.Set("radius", f(opts.Radius))
+	}
+	if opts.Limit != 0 {
+		query.Set("limit", strconv.Itoa(opts.Limit))
+	}
+	out := &CityNearby{}
+	err = c.get(ctx, "/city/id/"+seg(id)+"/nearby", query, nil, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // CityNearby calls /city/{name}/nearby.
@@ -786,8 +860,8 @@ func (c *Client) CityNearby(ctx context.Context, name string, options ...CityNea
 		deep = "true"
 	}
 	out := &CityNearby{}
-	query := values("lang", opts.Lang, "country", opts.Country, "state", opts.State, "radius", radius, "unit", opts.Unit, "limit", limit, "deep", deep, "type", opts.Type, "grain", opts.Grain, "hierarchy", cityFlag(opts.Hierarchy), "aliases", cityFlag(opts.Aliases), "ambiguity", opts.Ambiguity)
-	cityCollectionQuery(query, opts.MinPopulation, opts.MaxPopulation, opts.BBox, opts.Sort, opts.Page, opts.Cursor)
+	query := values("lang", opts.Lang, "country", opts.Country, "state", opts.State, "radius", radius, "unit", opts.Unit, "limit", limit, "deep", deep, "type", opts.Type, "level", preferredOption(opts.Level, opts.Grain), "aliases", cityFlag(opts.Aliases), "ambiguity", opts.Ambiguity)
+	cityCollectionQuery(query, opts.MinPopulation, opts.MaxPopulation, opts.BBox, opts.Sort, opts.Cursor)
 	cityExtraQuery(query, opts.Countries, opts.ExcludeCountries, opts.Timezones, opts.MinElevation, opts.MaxElevation)
 	if err := c.get(ctx, "/city/"+seg(name)+"/nearby", query, nil, out); err != nil {
 		return nil, err
@@ -980,7 +1054,7 @@ type HLROptions struct {
 }
 
 // HLR looks up phone status at the last check. Live means assigned and connected means reachable at
-// that check. Cached results may be returned. Null means unconfirmed. Deep adds network
+// that check. Cached results may be returned. Null means unconfirmed. This check includes network
 // diagnostics within the same metered lookup. No automatic retries by default.
 func (c *Client) HLR(ctx context.Context, number string, options ...HLROptions) (*HLR, error) {
 	opts, err := oneOption(options)
@@ -1033,7 +1107,7 @@ type DomainOptions struct {
 }
 
 // Domain checks whether a domain is registered.
-// Deep adds registration dates, registrar, status and DNSSEC on paid plans.
+// Available registration details include dates, registrar, status and DNSSEC on paid plans.
 func (c *Client) Domain(ctx context.Context, domain string, options ...DomainOptions) (*Domain, error) {
 	opts, err := oneOption(options)
 	if err != nil {
@@ -1152,16 +1226,12 @@ type UserAgentOptions struct {
 
 // UserAgent calls /useragent.
 func (c *Client) UserAgent(ctx context.Context, ua string, options ...UserAgentOptions) (*UserAgent, error) {
-	opts, err := oneOption(options)
+	_, err := oneOption(options)
 	if err != nil {
 		return nil, err
 	}
-	deep := ""
-	if opts.Deep {
-		deep = "true"
-	}
 	out := &UserAgent{}
-	if err := c.get(ctx, "/useragent", values("deep", deep), map[string]string{"User-Agent": ua}, out); err != nil {
+	if err := c.get(ctx, "/useragent", url.Values{"ua": {ua}}, nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1283,13 +1353,20 @@ type TimeOptions struct {
 	// Lang selects translated display names for this request.
 	Lang string
 	_    [0]func()
-	At   string
+	Datetime string
+	// Deprecated: use Datetime.
+	At string
 	To   string
 	Deep bool
 	// Disambiguation selects compatible (default), earlier, later, or reject for offsetless conversion at clock changes.
 	Disambiguation string
 	// Targets converts to 1-10 zones, preserving order and duplicates. Mutually exclusive with To.
 	Targets []string
+}
+
+// TimeFrom looks up the local time using a location selector.
+func (c *Client) TimeFrom(ctx context.Context, options TimeOptions) (*Time, error) {
+	return c.Time(ctx, "", options)
 }
 
 // Time returns local time and timezone facts. An empty timezone selects UTC.
@@ -1317,7 +1394,7 @@ func (c *Client) Time(ctx context.Context, timezone string, options ...TimeOptio
 		return nil, err
 	}
 	out := &Time{}
-	if err := c.get(ctx, path, values("ip", opts.IP, "city", opts.City, "country", opts.Country, "state", opts.State, "iata", opts.IATA, "icao", opts.ICAO, "unlocode", opts.UNLOCODE, "address", opts.Address, "lang", opts.Lang, "at", opts.At, "to", opts.To, "targets", targets, "disambiguation", opts.Disambiguation, "deep", deep), nil, out); err != nil {
+	if err := c.get(ctx, path, values("ip", opts.IP, "city", opts.City, "country", opts.Country, "state", opts.State, "iata", opts.IATA, "icao", opts.ICAO, "unlocode", opts.UNLOCODE, "address", opts.Address, "lang", opts.Lang, "datetime", preferredOption(opts.Datetime, opts.At), "to", targets, "disambiguation", opts.Disambiguation, "deep", deep), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1328,7 +1405,9 @@ type TimeAtOptions struct {
 	// Lang selects translated display names for this request.
 	Lang string
 	_    [0]func()
-	At   string
+	Datetime string
+	// Deprecated: use Datetime.
+	At string
 	To   string
 	Deep bool
 	// Disambiguation selects compatible (default), earlier, later, or reject for offsetless conversion at clock changes.
@@ -1352,7 +1431,7 @@ func (c *Client) TimeAt(ctx context.Context, lat float64, lon float64, options .
 		return nil, err
 	}
 	out := &Time{}
-	if err := c.get(ctx, "/time", values("lang", opts.Lang, "lat", f(lat), "lon", f(lon), "at", opts.At, "to", opts.To, "targets", targets, "disambiguation", opts.Disambiguation, "deep", deep), nil, out); err != nil {
+	if err := c.get(ctx, "/time", values("lang", opts.Lang, "lat", f(lat), "lon", f(lon), "datetime", preferredOption(opts.Datetime, opts.At), "to", targets, "disambiguation", opts.Disambiguation, "deep", deep), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1367,9 +1446,16 @@ type TimeZonesOptions struct {
 	Abbreviation string
 	DST          *bool
 	ObservesDST  *bool
-	At           string
+	Datetime string
+	// Deprecated: use Datetime.
+	At string
 	Details      bool
 	Sort         string
+}
+
+// ListTimeZones lists zones matching the supplied filters.
+func (c *Client) ListTimeZones(ctx context.Context, options ...TimeZonesOptions) (*TimeZones, error) {
+	return c.TimeZones(ctx, "", options...)
 }
 
 // TimeZones searches serving timezone IDs. An empty query lists all.
@@ -1389,7 +1475,7 @@ func (c *Client) TimeZones(ctx context.Context, query string, options ...TimeZon
 		details = "true"
 	}
 	out := &TimeZones{}
-	if err := c.get(ctx, "/time/zones", values("q", query, "country", opts.Country, "area", opts.Area, "offset", opts.Offset, "abbreviation", opts.Abbreviation, "dst", dst, "observes_dst", observesDST, "at", opts.At, "details", details, "sort", opts.Sort), nil, out); err != nil {
+	if err := c.get(ctx, "/time/zones", values("q", query, "country", opts.Country, "area", opts.Area, "offset", opts.Offset, "abbreviation", opts.Abbreviation, "dst", dst, "observes_dst", observesDST, "datetime", preferredOption(opts.Datetime, opts.At), "details", details, "sort", opts.Sort), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1417,7 +1503,7 @@ func timeSource(timezone string, opts TimeOptions) error {
 
 func timeTargets(targets []string, to string) (string, error) {
 	if targets == nil {
-		return "", nil
+		return to, nil
 	}
 	if to != "" || len(targets) < 1 || len(targets) > 10 {
 		return "", fmt.Errorf("parseapi: Time targets requires 1 to 10 timezone IDs and cannot be combined with to")
@@ -1435,7 +1521,9 @@ type TimezoneOptions struct {
 	// Lang selects translated display names for this request.
 	Lang string
 	_    [0]func()
-	At   string
+	Datetime string
+	// Deprecated: use Datetime.
+	At string
 	To   string
 	Deep bool
 }
@@ -1451,7 +1539,7 @@ func (c *Client) Timezone(ctx context.Context, timezone string, options ...Timez
 		deep = "true"
 	}
 	out := &Timezone{}
-	if err := c.get(ctx, "/timezone/"+seg(timezone), values("lang", opts.Lang, "at", opts.At, "to", opts.To, "deep", deep), nil, out); err != nil {
+	if err := c.get(ctx, "/timezone/"+seg(timezone), values("lang", opts.Lang, "datetime", preferredOption(opts.Datetime, opts.At), "to", opts.To, "deep", deep), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1462,7 +1550,9 @@ type TimezoneAtOptions struct {
 	// Lang selects translated display names for this request.
 	Lang string
 	_    [0]func()
-	At   string
+	Datetime string
+	// Deprecated: use Datetime.
+	At string
 	Deep bool
 }
 
@@ -1477,7 +1567,7 @@ func (c *Client) TimezoneAt(ctx context.Context, lat float64, lon float64, optio
 		deep = "true"
 	}
 	out := &Timezone{}
-	if err := c.get(ctx, "/timezone", values("lang", opts.Lang, "lat", f(lat), "lon", f(lon), "at", opts.At, "deep", deep), nil, out); err != nil {
+	if err := c.get(ctx, "/timezone", values("lang", opts.Lang, "lat", f(lat), "lon", f(lon), "datetime", preferredOption(opts.Datetime, opts.At), "deep", deep), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -1604,7 +1694,7 @@ type PointOptions struct {
 	Deep bool
 }
 
-// Point resolves the country, state, district and timezone at coordinates. Deep adds terrain and compact
+// Point resolves the country, state, district and timezone at coordinates. Eligible plans include terrain and compact
 // nearest-city context on paid plans or with retained Deep access. The timezone ID stays in core. The nearest city is null when
 // none is within 200 km.
 func (c *Client) Point(ctx context.Context, lat float64, lon float64, options ...PointOptions) (*Point, error) {
@@ -1632,9 +1722,9 @@ type WeatherOptions struct {
 	Date string
 }
 
-// Weather gets current conditions in metric and imperial units. Paid deep adds specialist current
-// measurements, forecasts and related detail. With deep, date selects a past UTC day (YYYY-MM-DD)
-// in history alongside current conditions. Date alone does not request history.
+// Weather gets current conditions in metric and imperial units. Eligible plans include specialist current
+// measurements, forecasts and related detail. A date selects a past UTC day (YYYY-MM-DD)
+// in history alongside current conditions.
 func (c *Client) Weather(ctx context.Context, lat float64, lon float64, options ...WeatherOptions) (*Weather, error) {
 	opts, err := oneOption(options)
 	if err != nil {
@@ -1745,6 +1835,11 @@ func (c *Client) EmojiCatalog(ctx context.Context, options ...EmojiCatalogOption
 		return nil, err
 	}
 	return out, nil
+}
+
+// ConvertEmoji converts text using the CLDR shortcode dictionary.
+func (c *Client) ConvertEmoji(ctx context.Context, text, direction string) (*EmojiConversion, error) {
+	return c.EmojiConvert(ctx, text, direction, "cldr")
 }
 
 func (c *Client) EmojiConvert(ctx context.Context, text, direction, shortcodeSource string) (*EmojiConversion, error) {
@@ -1865,6 +1960,7 @@ type CompanyOptions struct {
 }
 
 // Company calls /company/{number}.
+// Deprecated: Use CompanySearch and GetCompany.
 func (c *Client) Company(ctx context.Context, number string, options ...CompanyOptions) (*Company, error) {
 	opts, err := oneOption(options)
 	if err != nil {
@@ -1906,7 +2002,9 @@ type CityListOptions struct {
 	Deep             bool
 	Lang             string
 	Type             string
-	Grain            string
+	Level string
+	// Deprecated: use Level.
+	Grain string
 	Hierarchy        bool
 	MinPopulation    *int64
 	MaxPopulation    *int64
@@ -1932,10 +2030,9 @@ func (c *Client) CityList(ctx context.Context, options ...CityListOptions) (*Cit
 	if opts.Limit != 0 {
 		limit = strconv.Itoa(opts.Limit)
 	}
-	query := values("browse", "true", "country", opts.Country, "state", opts.State, "limit", limit, "deep", cityFlag(opts.Deep), "lang", opts.Lang, "type", opts.Type, "grain", opts.Grain, "hierarchy", cityFlag(opts.Hierarchy))
-	cityCollectionQuery(query, opts.MinPopulation, opts.MaxPopulation, opts.BBox, opts.Sort, false, opts.Cursor)
+	query := values("country", opts.Country, "state", opts.State, "limit", limit, "deep", cityFlag(opts.Deep), "lang", opts.Lang, "type", opts.Type, "level", preferredOption(opts.Level, opts.Grain))
+	cityCollectionQuery(query, opts.MinPopulation, opts.MaxPopulation, opts.BBox, opts.Sort, opts.Cursor)
 	cityExtraQuery(query, opts.Countries, opts.ExcludeCountries, opts.Timezones, opts.MinElevation, opts.MaxElevation)
-	cityResponseQuery(query, "", opts.Romanized)
 	out := &CityList{}
 	if err := c.get(ctx, "/city", query, nil, out); err != nil {
 		return nil, err
@@ -1955,7 +2052,9 @@ type CityNearbyCoordsOptions struct {
 	Deep             bool
 	Lang             string
 	Type             string
-	Grain            string
+	Level string
+	// Deprecated: use Level.
+	Grain string
 	Hierarchy        bool
 	MinPopulation    *int64
 	MaxPopulation    *int64
@@ -1984,10 +2083,9 @@ func (c *Client) CityNearbyCoords(ctx context.Context, lat float64, lon float64,
 	if opts.Limit != 0 {
 		limit = strconv.Itoa(opts.Limit)
 	}
-	query := values("nearby", "true", "lat", f(lat), "lon", f(lon), "radius", radius, "unit", opts.Unit, "country", opts.Country, "state", opts.State, "limit", limit, "deep", cityFlag(opts.Deep), "lang", opts.Lang, "type", opts.Type, "grain", opts.Grain, "hierarchy", cityFlag(opts.Hierarchy))
-	cityCollectionQuery(query, opts.MinPopulation, opts.MaxPopulation, opts.BBox, opts.Sort, false, opts.Cursor)
+	query := values("nearby", "true", "lat", f(lat), "lon", f(lon), "radius", radius, "unit", opts.Unit, "country", opts.Country, "state", opts.State, "limit", limit, "deep", cityFlag(opts.Deep), "lang", opts.Lang, "type", opts.Type, "level", preferredOption(opts.Level, opts.Grain))
+	cityCollectionQuery(query, opts.MinPopulation, opts.MaxPopulation, opts.BBox, opts.Sort, opts.Cursor)
 	cityExtraQuery(query, opts.Countries, opts.ExcludeCountries, opts.Timezones, opts.MinElevation, opts.MaxElevation)
-	cityResponseQuery(query, "", opts.Romanized)
 	out := &CityNearbyCoords{}
 	if err := c.get(ctx, "/city", query, nil, out); err != nil {
 		return nil, err
@@ -1995,14 +2093,14 @@ func (c *Client) CityNearbyCoords(ctx context.Context, lat float64, lon float64,
 	return out, nil
 }
 
-func cityCollectionQuery(query url.Values, minPopulation *int64, maxPopulation *int64, bbox, sort string, page bool, cursor string) {
+func cityCollectionQuery(query url.Values, minPopulation *int64, maxPopulation *int64, bbox, sort, cursor string) {
 	if minPopulation != nil {
 		query.Set("min_population", strconv.FormatInt(*minPopulation, 10))
 	}
 	if maxPopulation != nil {
 		query.Set("max_population", strconv.FormatInt(*maxPopulation, 10))
 	}
-	for key, value := range values("bbox", bbox, "sort", sort, "page", cityFlag(page), "cursor", cursor) {
+	for key, value := range values("bbox", bbox, "sort", sort, "cursor", cursor) {
 		query[key] = value
 	}
 }
@@ -2049,14 +2147,11 @@ func (c *Client) cityRelations(ctx context.Context, id, relation string, options
 	if err != nil {
 		return nil, err
 	}
-	q := values("cursor", opts.Cursor, "hierarchy", cityFlag(opts.Hierarchy), "deep", cityFlag(opts.Deep), "lang", opts.Lang)
+	q := values("cursor", opts.Cursor, "deep", cityFlag(opts.Deep), "lang", opts.Lang)
 	if opts.Limit != 0 {
 		q.Set("limit", strconv.Itoa(opts.Limit))
 	}
 	out := &CityRelations{}
-	if opts.Romanized {
-		q.Set("romanized", "true")
-	}
 	if err := c.get(ctx, "/city/id/"+seg(id)+"/"+relation, q, nil, out); err != nil {
 		return nil, err
 	}
@@ -2069,7 +2164,7 @@ func (c *Client) CityAncestors(ctx context.Context, id string, options ...CityAn
 		return nil, err
 	}
 	out := &CityRelations{}
-	if err := c.get(ctx, "/city/id/"+seg(id)+"/ancestors", values("hierarchy", cityFlag(opts.Hierarchy), "deep", cityFlag(opts.Deep), "lang", opts.Lang, "romanized", cityFlag(opts.Romanized)), nil, out); err != nil {
+	if err := c.get(ctx, "/city/id/"+seg(id)+"/ancestors", values("deep", cityFlag(opts.Deep), "lang", opts.Lang), nil, out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -2102,16 +2197,6 @@ type CityAncestorsOptions struct {
 	Lang      string
 }
 
-func cityResponseQuery(q url.Values, format string, romanized ...bool) url.Values {
-	if len(romanized) > 0 && romanized[0] {
-		q.Set("romanized", "true")
-	}
-	if format != "" {
-		q.Set("format", format)
-	}
-	return q
-}
-
 func cityExtraQuery(q url.Values, countries, excluded, timezones []string, minElevation, maxElevation *float64) {
 	for k, v := range map[string][]string{"countries": countries, "exclude_countries": excluded, "timezones": timezones} {
 		if v != nil {
@@ -2137,7 +2222,7 @@ func cityErrorCandidates(rows []json.RawMessage) []CityAmbiguityCandidate {
 			continue
 		}
 		var id, object string
-		if json.Unmarshal(row["id"], &id) != nil || len(id) != 17 || !strings.HasPrefix(id, "city_") || json.Unmarshal(row["object"], &object) != nil || object != "city" {
+		if json.Unmarshal(row["id"], &id) != nil || len(id) != 17 || !strings.HasPrefix(id, "city_") || (row["object"] != nil && (json.Unmarshal(row["object"], &object) != nil || object != "city")) {
 			continue
 		}
 		valid := true
@@ -2149,7 +2234,7 @@ func cityErrorCandidates(rows []json.RawMessage) []CityAmbiguityCandidate {
 		if !valid {
 			continue
 		}
-		safe := map[string]json.RawMessage{"id": row["id"], "object": row["object"]}
+		safe := map[string]json.RawMessage{"id": row["id"], "object": json.RawMessage(`"city"`)}
 		for _, key := range []string{"name", "name_local", "country", "country_name", "state", "state_name", "type"} {
 			if value, ok := row[key]; ok {
 				var text *string
@@ -2244,4 +2329,86 @@ func (c *Client) District(ctx context.Context, code string, options ...DistrictO
 // Deprecated: use StateCounties.
 func (c *Client) StateDistricts(ctx context.Context, code string, options ...StateDistrictsOptions) (*StateDistricts, error) {
 	return c.StateCounties(ctx, code, options...)
+}
+
+// LookupMatch contains public identity fields for a choice offered by an exact lookup.
+type LookupMatch struct {
+	_           [0]func()
+	ID          *string `json:"id,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	NameLocal   *string `json:"name_local,omitempty"`
+	Country     *string `json:"country,omitempty"`
+	CountryName *string `json:"country_name,omitempty"`
+	State       *string `json:"state,omitempty"`
+	StateName   *string `json:"state_name,omitempty"`
+	Type        *string `json:"type,omitempty"`
+	County      *string `json:"county,omitempty"`
+	Emoji       *string `json:"emoji,omitempty"`
+}
+
+func lookupMatches(code string, rows []json.RawMessage) []LookupMatch {
+	if rows == nil {
+		return nil
+	}
+	var keys []string
+	switch code {
+	case "ambiguous_city":
+		keys = []string{"id", "name", "name_local", "country", "country_name", "state", "state_name", "type"}
+	case "ambiguous_company":
+		keys = []string{"id", "name"}
+	case "ambiguous_state":
+		keys = []string{"country", "state", "name", "type"}
+	case "ambiguous_county":
+		keys = []string{"country", "state", "county", "name"}
+	case "ambiguous_emoji":
+		keys = []string{"emoji", "name"}
+	default:
+		return nil
+	}
+	if (code == "ambiguous_city" || code == "ambiguous_company") && len(rows) > 2 {
+		rows = rows[:2]
+	}
+	matches := make([]LookupMatch, 0, len(rows))
+	for _, raw := range rows {
+		var row map[string]json.RawMessage
+		if json.Unmarshal(raw, &row) != nil {
+			continue
+		}
+		if code == "ambiguous_city" {
+			var id string
+			if json.Unmarshal(row["id"], &id) != nil || len(id) != 17 || !strings.HasPrefix(id, "city_") || strings.Trim(id[5:], "23456789abcdefghjkmnpqrstuvwxyz") != "" {
+				continue
+			}
+			if kind, ok := row["object"]; ok && string(kind) != `"city"` {
+				continue
+			}
+		}
+		var choice LookupMatch
+		dest := map[string]**string{
+			"id": &choice.ID, "name": &choice.Name, "name_local": &choice.NameLocal,
+			"country": &choice.Country, "country_name": &choice.CountryName, "state": &choice.State,
+			"state_name": &choice.StateName, "type": &choice.Type, "county": &choice.County, "emoji": &choice.Emoji,
+		}
+		valid := true
+		for _, key := range keys {
+			var value *string
+			err := json.Unmarshal(row[key], &value)
+			if code == "ambiguous_city" && key != "id" {
+				if err == nil && value != nil && len([]rune(*value)) <= 255 {
+					*dest[key] = value
+				}
+				continue
+			}
+			nullable := (code == "ambiguous_state" && key == "type") || (code == "ambiguous_county" && key == "state")
+			if err != nil || (value == nil && !nullable) {
+				valid = false
+				break
+			}
+			*dest[key] = value
+		}
+		if valid {
+			matches = append(matches, choice)
+		}
+	}
+	return matches
 }

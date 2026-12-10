@@ -71,3 +71,30 @@ func TestTimeResolutionAndReservedSources(t *testing.T) {
 		t.Fatal("known empty alternatives lost")
 	}
 }
+
+func TestTimeDatetimeWireNames(t *testing.T) {
+	for _, field := range []string{"at", "datetime"} {
+		raw := strings.ReplaceAll(`{
+			"stamp":"clock","to":[{"stamp":"target"}],
+			"next_dst":{"stamp":"next"},
+			"season":{"start":{"stamp":"change","before":{"stamp":"before"},"after":{"stamp":"after"}}},
+			"resolution":{"alternatives":[{"stamp":"alternative"}]}
+		}`, `"stamp"`, `"`+field+`"`)
+		var clock Time
+		if err := json.Unmarshal([]byte(raw), &clock); err != nil {
+			t.Fatal(err)
+		}
+		if *clock.At != "clock" || clock.To[0].At != "target" || clock.NextDST.At != "next" ||
+			*clock.Season.Start.At != "change" || *clock.Season.Start.Before.At != "before" ||
+			*clock.Season.Start.After.At != "after" || *clock.Resolution.Alternatives[0].At != "alternative" {
+			t.Fatalf("lost %s", field)
+		}
+		var zones TimeZones
+		if err := json.Unmarshal([]byte(`{"`+field+`":"instant","zones":[{"timezone":"UTC"}]}`), &zones); err != nil {
+			t.Fatal(err)
+		}
+		if *zones.At != "instant" || zones.Zones[0].Timezone != "UTC" {
+			t.Fatalf("lost zone catalog %s", field)
+		}
+	}
+}

@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
+	"strings"
 
 	parseapi "github.com/parseapi/go"
 )
@@ -99,7 +101,7 @@ func main() {
 
 	continent, err := parse.Continent(ctx, "NA")
 	expectOk("continent", continent, err, func(r *parseapi.Continent) string {
-		if r.Name != "North America" {
+		if str(r.Name) != "North America" {
 			return "wrong name"
 		}
 		return ""
@@ -131,7 +133,7 @@ func main() {
 
 	state, err := parse.State(ctx, "NC", parseapi.StateOptions{Country: "US"})
 	expectOk("state", state, err, func(r *parseapi.State) string {
-		if r.Name != "North Carolina" {
+		if str(r.Name) != "North Carolina" {
 			return "wrong name"
 		}
 		return ""
@@ -147,7 +149,7 @@ func main() {
 
 	district, err := parse.District(ctx, "37081")
 	expectOk("district", district, err, func(r *parseapi.District) string {
-		if r.Name == "" {
+		if str(r.Name) == "" {
 			return "no name"
 		}
 		return ""
@@ -155,19 +157,19 @@ func main() {
 
 	city, err := parse.City(ctx, "charlotte", parseapi.CityOptions{Country: "US"})
 	expectOk("city", city, err, func(r *parseapi.City) string {
-		if r.Name != "Charlotte" {
+		if str(r.Name) != "Charlotte" {
 			return "wrong city"
 		}
-		if r.ID == "" || len(r.ID) < 5 || r.ID[:5] != "city_" {
+		if !strings.HasPrefix(str(r.ID), "city_") {
 			return "missing id"
 		}
 		return ""
 	})
 
-	if city != nil && city.ID != "" {
-		byID, err := parse.CityID(ctx, city.ID)
+	if city != nil && city.ID != nil {
+		byID, err := parse.CityID(ctx, *city.ID)
 		expectOk("city id", byID, err, func(r *parseapi.City) string {
-			if r.ID != city.ID || r.Name != "Charlotte" {
+			if str(r.ID) != str(city.ID) || str(r.Name) != "Charlotte" {
 				return "id mismatch"
 			}
 			return ""
@@ -184,7 +186,7 @@ func main() {
 
 	cityNearest, err := parse.CityNearest(ctx, 35.2271, -80.8431)
 	expectOk("city nearest", cityNearest, err, func(r *parseapi.CityNearest) string {
-		if r.Name == "" {
+		if str(r.Name) == "" {
 			return "no city"
 		}
 		return ""
@@ -265,7 +267,7 @@ func main() {
 
 	domain, err := parse.Domain(ctx, "gmail.com")
 	expectOk("domain", domain, err, func(r *parseapi.Domain) string {
-		if r.Available == nil || *r.Available {
+		if r.Registered == nil || !*r.Registered {
 			return "gmail registration is unknown or unregistered"
 		}
 		return ""
@@ -298,15 +300,15 @@ func main() {
 
 	ua, err := parse.UserAgent(ctx, testUA)
 	expectOk("useragent", ua, err, func(r *parseapi.UserAgent) string {
-		if str(r.Browser.Name) != "Chrome" {
-			return "browser " + str(r.Browser.Name)
+		if r.Client == nil || str(r.Client.Name) != "Chrome" {
+			return "expected a Chrome client"
 		}
 		return ""
 	})
 
 	language, err := parse.Language(ctx, "en")
 	expectOk("language", language, err, func(r *parseapi.Language) string {
-		if r.Language != "en" || r.Name != "English" {
+		if r.Language != "en" || str(r.Name) != "English" {
 			return "wrong language"
 		}
 		return ""
@@ -338,7 +340,7 @@ func main() {
 
 	christmas, err := parse.HolidayDate(ctx, "US", "2026-12-25")
 	expectOk("holiday date", christmas, err, func(r *parseapi.HolidayDate) string {
-		if r.Holiday == nil || r.Holiday.Name != "Christmas Day" {
+		if !slices.ContainsFunc(r.Holidays, func(h parseapi.Holiday) bool { return h.Name == "Christmas Day" }) {
 			return "not christmas"
 		}
 		return ""
@@ -346,7 +348,7 @@ func main() {
 
 	notHoliday, err := parse.HolidayDate(ctx, "US", "2026-08-12")
 	expectOk("holiday null", notHoliday, err, func(r *parseapi.HolidayDate) string {
-		if r.Holiday != nil {
+		if len(r.Holidays) != 0 {
 			return "expected nil"
 		}
 		return ""
@@ -392,10 +394,10 @@ func main() {
 		return ""
 	})
 
-	pointDeep, err := parse.Point(ctx, 36.0726, -79.792, parseapi.PointOptions{Deep: true})
-	expectOk("point deep triad", pointDeep, err, func(r *parseapi.Point) string {
-		if false {
-			return "deep missing"
+	pointLookup, err := parse.Point(ctx, 36.0726, -79.792)
+	expectOk("point country", pointLookup, err, func(r *parseapi.Point) string {
+		if r.Country == nil || *r.Country != "US" {
+			return "wrong country"
 		}
 		return ""
 	})

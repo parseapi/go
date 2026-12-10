@@ -146,7 +146,7 @@ func TestStateCountyISOCodePreservesExactPlaceAndCanonicalNull(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"type":"Feature","properties":{"county":"E09000033","iso_code":"GB-WSM","type":"district"},"geometry":null}`), &feature); err != nil {
 		t.Fatal(err)
 	}
-	if feature.Properties.ISOCode == nil || *feature.Properties.ISOCode != "GB-WSM" || feature.Properties.County != "E09000033" || feature.Properties.Type == nil || *feature.Properties.Type != "district" {
+	if feature.Properties.ISOCode == nil || *feature.Properties.ISOCode != "GB-WSM" || (feature.Properties.County == nil || *feature.Properties.County != "E09000033") || feature.Properties.Type == nil || *feature.Properties.Type != "district" {
 		t.Fatal("County ISO or national identity lost")
 	}
 	var list StateCounties

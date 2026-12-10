@@ -11,6 +11,16 @@ import (
 	"testing"
 )
 
+func TestEmojiVariantEncodings(t *testing.T) {
+	var choices []EmojiVariant
+	if err := json.Unmarshal([]byte(`[{"emoji":"🤝🏻","tones":["light"],"unicode":"1F91D 1F3FB","hex":"1F91D-1F3FB"},{"emoji":"🫱🏻‍🫲🏿","tones":["light","dark"]}]`), &choices); err != nil {
+		t.Fatal(err)
+	}
+	if choices[0].Unicode == nil || *choices[0].Unicode != "1F91D 1F3FB" || choices[0].Hex == nil || *choices[0].Hex != "1F91D-1F3FB" || choices[1].Unicode != nil || choices[1].Hex != nil {
+		t.Fatal(choices)
+	}
+}
+
 func TestEmojiCatalogFiltersAndBody(t *testing.T) {
 	ctx := context.Background()
 	c, call := newTestClient(t, okJSON(`{"q":"","emojis":[],"total":0,"next_offset":null}`))
@@ -39,7 +49,7 @@ func TestEmojiCatalogFiltersAndBody(t *testing.T) {
 		t.Fatal(err, call)
 	}
 	c, _ = newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "GET" || r.URL.Path != "/emoji/parse" || r.URL.Query().Get("deep") != "true" || r.URL.Query().Get("lang") != "fr" {
+		if r.Method != "GET" || r.URL.Path != "/emoji/parse" || r.URL.Query().Has("deep") || r.URL.Query().Get("lang") != "fr" {
 			t.Fatalf("bad parse request: %v", r)
 		}
 		if r.URL.Query().Get("text") != "x 👍🏿 👍🏿" || r.ContentLength != 0 { t.Fatal("GET parse must encode text in the query") }
@@ -153,4 +163,15 @@ func TestEmojiLongTextPostAndEmptyTextGet(t *testing.T) {
   if _,err:=c.EmojiParse(context.Background(),input,EmojiParseOptions{});err!=nil{t.Fatal(err)}
   if calls!=1{t.Errorf("expected1request,got%d",calls)}
  }
+}
+
+func TestEmojiParseMeasuresTheTransmittedURL(t *testing.T) {
+	client, call := newTestClient(t, okJSON(`{"emojis":[]}`))
+	text := strings.Repeat("a", 8000-len(client.baseURL+"/emoji/parse?text="))
+	for _, deep := range []bool{false, true} {
+		_, err := client.EmojiParse(context.Background(), text, EmojiParseOptions{Deep: deep})
+		if err != nil || call.method != http.MethodGet || call.rawQry != "text="+text {
+			t.Fatalf("expected a GET at the URL limit (deep=%v), got %s, %v", deep, call.method, err)
+		}
+	}
 }
