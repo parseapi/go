@@ -155,7 +155,7 @@ func main() {
 		return ""
 	})
 
-	city, err := parse.City(ctx, "charlotte", parseapi.CityOptions{Country: "US"})
+	city, err := parse.City(ctx, "charlotte", parseapi.CityOptions{Country: "US", State: "NC"})
 	expectOk("city", city, err, func(r *parseapi.City) string {
 		if str(r.Name) != "Charlotte" {
 			return "wrong city"
@@ -194,7 +194,7 @@ func main() {
 
 	postal, err := parse.Postal(ctx, "28202", parseapi.PostalOptions{Country: "US"})
 	expectOk("postal", postal, err, func(r *parseapi.Postal) string {
-		if str(r.City) != "Charlotte" {
+		if str(r.CityName) != "Charlotte" {
 			return "city " + str(r.City)
 		}
 		return ""
