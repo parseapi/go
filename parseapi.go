@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version         = "1.15.0"
+	version         = "1.16.0"
 	defaultBaseURL  = "https://api.parseapi.com"
 	defaultTimeout  = 10 * time.Second
 	defaultRetries  = 2
@@ -28,7 +28,7 @@ const (
 )
 
 // The response types' wire contract. Changes require a reviewed major SDK release.
-const apiVersion = "2.4.0"
+const apiVersion = "2.5.0"
 
 var retryStatus = map[int]bool{429: true, 500: true, 502: true, 503: true, 504: true}
 
@@ -217,7 +217,7 @@ func meteredRequest(path string, query url.Values) bool {
 }
 
 func (c *Client) get(ctx context.Context, path string, query url.Values, headers map[string]string, out any) error {
-	if path == "/email/verify" || path == "/emoji/parse" || path == "/emoji/convert" || path == "/useragent" {
+	if path == "/language/detect" || path == "/email/verify" || path == "/emoji/parse" || path == "/emoji/convert" || path == "/useragent" {
 		field := "text"
 		if path == "/email/verify" { field = "email" } else if path == "/useragent" { field = "ua" }
 		value := query.Get(field)
@@ -253,7 +253,7 @@ func (c *Client) request(ctx context.Context, method, path string, query url.Val
 		httpClient = &stackClient
 	}
 	retries := c.retries
-	if !c.retriesSet && meteredRequest(path, query) {
+	if strings.HasPrefix(path, "/agent/task") || (!c.retriesSet && meteredRequest(path, query)) {
 		retries = 0
 	}
 	query.Del("deep")
@@ -1654,6 +1654,13 @@ type HolidayDateOptions struct {
 	_ [0]func()
 }
 
+// HolidayMonth returns the collection for YYYY-MM.
+func (c *Client) HolidayMonth(ctx context.Context, country, month string) (*HolidayYear, error) {
+ out := &HolidayYear{}
+ if err := c.get(ctx, "/holiday/"+seg(country)+"/"+seg(month), nil, nil, out); err != nil {return nil,err}
+ return out,nil
+}
+
 // HolidayDate calls /holiday/{country}/{date}.
 func (c *Client) HolidayDate(ctx context.Context, country string, date string, options ...HolidayDateOptions) (*HolidayDate, error) {
 	_, err := oneOption(options)
@@ -2333,8 +2340,9 @@ func (c *Client) StateDistricts(ctx context.Context, code string, options ...Sta
 
 // LookupMatch contains public identity fields for a choice offered by an exact lookup.
 type LookupMatch struct {
+	Company *string `json:"company,omitempty"`
+	City *string `json:"city,omitempty"`
 	_           [0]func()
-	ID          *string `json:"id,omitempty"`
 	Name        *string `json:"name,omitempty"`
 	NameLocal   *string `json:"name_local,omitempty"`
 	Country     *string `json:"country,omitempty"`
@@ -2374,9 +2382,11 @@ func lookupMatches(code string, rows []json.RawMessage) []LookupMatch {
 		if json.Unmarshal(raw, &row) != nil {
 			continue
 		}
+		cityKey := "id"
 		if code == "ambiguous_city" {
+			if _, present := row["city"]; present { cityKey = "city" }
 			var id string
-			if json.Unmarshal(row["id"], &id) != nil || len(id) != 17 || !strings.HasPrefix(id, "city_") || strings.Trim(id[5:], "23456789abcdefghjkmnpqrstuvwxyz") != "" {
+			if json.Unmarshal(row[cityKey], &id) != nil || len(id) != 17 || !strings.HasPrefix(id, "city_") || strings.Trim(id[5:], "23456789abcdefghjkmnpqrstuvwxyz") != "" {
 				continue
 			}
 			if kind, ok := row["object"]; ok && string(kind) != `"city"` {
@@ -2385,15 +2395,18 @@ func lookupMatches(code string, rows []json.RawMessage) []LookupMatch {
 		}
 		var choice LookupMatch
 		dest := map[string]**string{
-			"id": &choice.ID, "name": &choice.Name, "name_local": &choice.NameLocal,
+			"company": &choice.Company, "city": &choice.City, "name": &choice.Name, "name_local": &choice.NameLocal,
 			"country": &choice.Country, "country_name": &choice.CountryName, "state": &choice.State,
 			"state_name": &choice.StateName, "type": &choice.Type, "county": &choice.County, "emoji": &choice.Emoji,
 		}
 		valid := true
-		for _, key := range keys {
+		for _, field := range keys {
+			key := field
+			if code == "ambiguous_company" && field == "id" && row["company"] != nil { key = "company" }
+			if code == "ambiguous_city" && field == "id" { key = cityKey }
 			var value *string
 			err := json.Unmarshal(row[key], &value)
-			if code == "ambiguous_city" && key != "id" {
+			if code == "ambiguous_city" && field != "id" {
 				if err == nil && value != nil && len([]rune(*value)) <= 255 {
 					*dest[key] = value
 				}
@@ -2404,11 +2417,134 @@ func lookupMatches(code string, rows []json.RawMessage) []LookupMatch {
 				valid = false
 				break
 			}
-			*dest[key] = value
-		}
+			if key == "id" {
+                if code == "ambiguous_company" { key = "company" } else { key = "city" }
+            }
+            *dest[key] = value
+        }
 		if valid {
 			matches = append(matches, choice)
 		}
 	}
 	return matches
+}
+
+// Continents calls /continent.
+func (c *Client) Continents(ctx context.Context) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/continent", nil, nil, &out)
+	return out, err
+}
+
+// Countries calls /country.
+func (c *Client) Countries(ctx context.Context) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/country", nil, nil, &out)
+	return out, err
+}
+
+// Account calls /account.
+func (c *Client) Account(ctx context.Context) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/account", nil, nil, &out)
+	return out, err
+}
+
+// CompanyDomain calls /company/domain/{domain}.
+func (c *Client) CompanyDomain(ctx context.Context, domain string) (*CompanyProfile, error) {
+	var out *CompanyProfile
+	err := c.get(ctx, "/company/domain/"+seg(domain), nil, nil, &out)
+	return out, err
+}
+
+// CompanyTicker calls /company/ticker/{ticker}.
+func (c *Client) CompanyTicker(ctx context.Context, ticker string, exchange string) (*CompanyProfile, error) {
+	var out *CompanyProfile
+	err := c.get(ctx, "/company/ticker/"+seg(ticker), values("exchange", exchange), nil, &out)
+	return out, err
+}
+
+// CompanyCIK calls /company/cik/{cik}.
+func (c *Client) CompanyCIK(ctx context.Context, cik string) (*CompanyProfile, error) {
+	var out *CompanyProfile
+	err := c.get(ctx, "/company/cik/"+seg(cik), nil, nil, &out)
+	return out, err
+}
+
+// LanguageDetect calls /language/detect.
+func (c *Client) LanguageDetect(ctx context.Context, text string) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/language/detect", values("text", text), nil, &out)
+	return out, err
+}
+
+// HolidayCalendar calls /holiday/{country}/calendar.
+func (c *Client) HolidayCalendar(ctx context.Context, country string, year int, region string) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/holiday/"+seg(country)+"/calendar", values("year", strconv.Itoa(year), "region", region), nil, &out)
+	return out, err
+}
+
+// HolidayRange calls /holiday/{country}/range.
+func (c *Client) HolidayRange(ctx context.Context, country string, fromDate string, toDate string, region string) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/holiday/"+seg(country)+"/range", values("from", fromDate, "to", toDate, "region", region), nil, &out)
+	return out, err
+}
+
+// HolidayWorkdays calls /holiday/{country}/workdays.
+func (c *Client) HolidayWorkdays(ctx context.Context, country string, fromDate string, toDate string, weekend string, region string) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/holiday/"+seg(country)+"/workdays", values("from", fromDate, "to", toDate, "weekend", weekend, "region", region), nil, &out)
+	return out, err
+}
+
+// HolidayBusinessDate calls /holiday/{country}/business-date.
+func (c *Client) HolidayBusinessDate(ctx context.Context, country string, startDate string, businessDays int, weekend string, region string) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/holiday/"+seg(country)+"/business-date", values("start_date", startDate, "business_days", strconv.Itoa(businessDays), "weekend", weekend, "region", region), nil, &out)
+	return out, err
+}
+
+// Preflight calls /agent/preflight.
+func (c *Client) Preflight(ctx context.Context, input map[string]any) (map[string]any, error) {
+	var out map[string]any
+	err := c.post(ctx, "/agent/preflight", input, &out)
+	return out, err
+}
+
+// TaskCreate calls /agent/task.
+func (c *Client) TaskCreate(ctx context.Context, input map[string]any, requestID string) (map[string]any, error) {
+	var out map[string]any
+	err := c.taskPost(ctx, "/agent/task", input, requestID, &out)
+	return out, err
+}
+
+// TaskGet calls /agent/task/{id}.
+func (c *Client) TaskGet(ctx context.Context, id string) (map[string]any, error) {
+	var out map[string]any
+	err := c.get(ctx, "/agent/task/"+seg(id), nil, nil, &out)
+	return out, err
+}
+
+// TaskCancel calls /agent/task/{id}/cancel.
+func (c *Client) TaskCancel(ctx context.Context, id string) (map[string]any, error) {
+	var out map[string]any
+	err := c.post(ctx, "/agent/task/"+seg(id)+"/cancel", struct{}{}, &out)
+	return out, err
+}
+
+// TaskLookup calls /agent/task/{id}/lookup.
+func (c *Client) TaskLookup(ctx context.Context, id string, input map[string]any, requestID string) (map[string]any, error) {
+	var out map[string]any
+	err := c.taskPost(ctx, "/agent/task/"+seg(id)+"/lookup", input, requestID, &out)
+	return out, err
+}
+
+func (c *Client) taskPost(ctx context.Context, path string, input map[string]any, requestID string, out any) error {
+	body, err := json.Marshal(input)
+	if err != nil {
+		return err
+	}
+	return c.request(ctx, http.MethodPost, path, nil, map[string]string{"Idempotency-Key": requestID}, body, out)
 }

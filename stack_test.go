@@ -21,7 +21,7 @@ func TestStackInventoryShapesAndEncoding(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if captured.path != "/stack/b%C3%BCcher.example" || captured.rawQry != "pretty=true" || captured.header.Get("X-API-Version") != "2.4.0" {
+		if captured.path != "/stack/b%C3%BCcher.example" || captured.rawQry != "pretty=true" || captured.header.Get("X-API-Version") != "2.5.0" {
 			t.Fatalf("wrong request: %#v", captured)
 		}
 		if i == 0 || i == 3 {

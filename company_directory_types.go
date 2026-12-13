@@ -4,6 +4,7 @@ package parseapi
 
 // CompanyProfileAddress is an address with its recorded role; role does not imply mailing validity or headquarters.
 type CompanyProfileAddress struct {
+	CityName *string `json:"city_name,omitempty"`
 	_       [0]func()
 	Type    string  `json:"type"`
 	Street  *string `json:"street,omitempty"`
@@ -202,8 +203,8 @@ type CompanyMatch struct {
 
 // CompanyProfile is a directory profile, distinct from national company-number validation.
 type CompanyProfile struct {
+	Company string `json:"company"`
 	_              [0]func()
-	ID             string                       `json:"id"`
 	Name           string                       `json:"name"`
 	Country        *string                      `json:"country,omitempty"`
 	Website        *string                      `json:"website,omitempty"`
@@ -222,7 +223,7 @@ type CompanyProfile struct {
 	Incorporated   *string                      `json:"incorporated,omitempty"`
 	Addresses      []CompanyProfileAddress      `json:"addresses,omitempty"`
 	Industries     []CompanyProfileIndustry     `json:"industries,omitempty"`
-	Parent         *string                      `json:"parent,omitempty"`
+	Parent *CompanyReference                      `json:"parent,omitempty"`
 	Description    *string                      `json:"description,omitempty"`
 	Logo           *string                      `json:"logo,omitempty"`
 	Socials        []string                     `json:"socials,omitempty"`
@@ -236,8 +237,8 @@ type CompanyProfile struct {
 
 // CompanyCandidate is a directory search profile with match evidence; a match is not proof of legal identity.
 type CompanyCandidate struct {
+	Company string `json:"company"`
 	_        [0]func()
-	ID       string                  `json:"id"`
 	Name     string                  `json:"name"`
 	Country  *string                 `json:"country,omitempty"`
 	Website  *string                 `json:"website,omitempty"`
@@ -258,7 +259,7 @@ type CompanyCandidate struct {
 	Incorporated   *string                      `json:"incorporated,omitempty"`
 	Addresses      []CompanyProfileAddress      `json:"addresses,omitempty"`
 	Industries     []CompanyProfileIndustry     `json:"industries,omitempty"`
-	Parent         *string                      `json:"parent,omitempty"`
+	Parent *CompanyReference                      `json:"parent,omitempty"`
 	Description    *string                      `json:"description,omitempty"`
 	Logo           *string                      `json:"logo,omitempty"`
 	Socials        []string                     `json:"socials,omitempty"`

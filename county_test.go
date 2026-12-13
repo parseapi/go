@@ -14,7 +14,7 @@ func TestCountyRoutesPin22AndRetainMethodAliases(t *testing.T) {
 	if err != nil || (county.County == nil || *county.County != "08031") || (county.District == nil || *county.District != "08031") || county.Population == nil || *county.Population != 0 {
 		t.Fatalf("county: %#v %v", county, err)
 	}
-	if request.path != "/county/Denver%20County" || request.rawQry != "country=US&state=CO" || request.header.Get("X-API-Version") != "2.4.0" {
+	if request.path != "/county/Denver%20County" || request.rawQry != "country=US&state=CO" || request.header.Get("X-API-Version") != "2.5.0" {
 		t.Fatalf("request: %#v", request)
 	}
 	old, err := client.District(context.Background(), "08031")

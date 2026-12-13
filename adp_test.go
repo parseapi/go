@@ -18,7 +18,7 @@ func TestADPModelsKeepCoreFactsWithRootDetail(t *testing.T) {
 		{"Country", `{"country":"US","name":"United States","continent":"NA"}`, `{"iso3":"USA","population":0,"tax_rate":0,"plugs":[]}`, &Country{}},
 		{"State", `{"state":"NC","name":"North Carolina","country":"US"}`, `{"population":0,"area":0.25,"tax_rate":0}`, &State{}},
 		{"County", `{"county":"37081","name":"Guilford","country":"US"}`, `{"population":0,"water_area":0.25}`, &District{}},
-		{"City", `{"name":"Charlotte","country":"US","id":"city_123"}`, `{"population":0,"area":0.25}`, &City{}},
+		{"City", `{"name":"Charlotte","country":"US","city":"city_123"}`, `{"population":0,"area":0.25}`, &City{}},
 		{"Postal", `{"postal":"28202","country":"US"}`, `{"metros":[],"water_area":0.25,"tax_rate":0}`, &Postal{}},
 
 		{"Phone", `{"phone":"+14155552671","valid":true}`, `{"state":"CA","timezone":"America/Los_Angeles"}`, &Phone{}},
@@ -32,7 +32,7 @@ func TestADPModelsKeepCoreFactsWithRootDetail(t *testing.T) {
 		{"Timezone", `{"timezone":"UTC","unix":0,"datetime":"1970-01-01T00:00:00+00:00","offset":"+00:00","dst":false}`, `{"name":"UTC","offset_seconds":0,"offset_minutes":0,"next_dst":null}`, &Timezone{}},
 		{"DateInfo", `{"date":"1970-01-01","valid":true,"unix":0}`, `{"year":1970,"weekday":4,"leap":false}`, &DateInfo{}},
 		{"Emoji", `{"emoji":"😀","name":"grinning face","shortcodes":[]}`, `{"hex":"1F600","skins":[]}`, &Emoji{}},
-		{"Point", `{"latitude":0,"longitude":0,"timezone":"Etc/GMT"}`, `{"elevation":0.25,"city":{"name":"Place","id":"city_123","type":"city","distance":0.5}}`, &Point{}},
+		{"Point", `{"latitude":0,"longitude":0,"timezone":"Etc/GMT"}`, `{"elevation":0.25,"city":{"name":"Place","city":"city_123","type":"city","distance":0.5}}`, &Point{}},
 		{"Weather", `{"latitude":0,"longitude":0,"current":{"temperature":0,"observed_at":"2026-09-08T12:00:00Z"}}`, `{"current":{"pressure":1012.5,"wind_gust":0},"forecast":[]}`, &Weather{}},
 	}
 	for _, tc := range cases {

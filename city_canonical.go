@@ -10,11 +10,11 @@ type CityMatch struct {
 	EditDistance *int    `json:"edit_distance,omitempty"`
 }
 
-// CityResource is canonical JSON. Unknown facts are nil; ID/Object remain.
+// CityResource is canonical JSON. City holds the stable lookup key.
 type CityResource struct {
+	City *string `json:"city,omitempty"`
 	Match       *CityMatch `json:"match"`
 	_           [0]func()
-	ID          string      `json:"id"`
 	Object      string      `json:"object"`
 	Name        *string     `json:"name"`
 	NameLocal   *string     `json:"name_local"`
@@ -68,16 +68,16 @@ type CityAmbiguityCandidate struct {
 
 // CityRelations holds reviewed relationships. An empty page does not prove no relatives.
 type CityRelations struct {
+	Parent *CityReference `json:"parent,omitempty"`
+	City *string `json:"city,omitempty"`
 	_            [0]func()
 	Object       string         `json:"object"`
 	Data         []CityResource `json:"data"`
 	HasMore      *bool          `json:"has_more,omitempty"`
 	URL          *string        `json:"url,omitempty"`
 	NextCursor   *string        `json:"next_cursor"`
-	CityID       string         `json:"city_id"`
 	Relationship string         `json:"relationship"`
 	Coverage     string         `json:"coverage"`
-	ParentID     *string        `json:"parent_id"`
 	Next *string `json:"next,omitempty"`
 	Cities []City `json:"cities,omitempty"`
 }

@@ -101,6 +101,11 @@ func (value *County) UnmarshalJSON(data []byte) error {
 }
 
 func (value *City) UnmarshalJSON(data []byte) error {
+	data, err := relationWire(data, "id", "city")
+	if err != nil {
+		return err
+	}
+
 	type wire City
 	var result wire
 	if err := decodeCountyWire(data, &result); err != nil {
@@ -126,6 +131,11 @@ func (value *Postal) UnmarshalJSON(data []byte) error {
 }
 
 func (value *Point) UnmarshalJSON(data []byte) error {
+	data, err := relationWire(data, "city", "nearest")
+	if err != nil {
+		return err
+	}
+
 	type wire Point
 	var result wire
 	if err := decodeCountyWire(data, &result); err != nil {
@@ -150,6 +160,11 @@ func (value *Address) UnmarshalJSON(data []byte) error {
 }
 
 func (value *CityResource) UnmarshalJSON(data []byte) error {
+	data, err := relationWire(data, "id", "city")
+	if err != nil {
+		return err
+	}
+
 	type wire CityResource
 	var result wire
 	if err := decodeCountyWire(data, &result); err != nil {
@@ -163,6 +178,11 @@ func (value *CityResource) UnmarshalJSON(data []byte) error {
 
 // CityNearest embeds City; decode the distance fields explicitly rather than inheriting City.UnmarshalJSON.
 func (value *CityNearest) UnmarshalJSON(data []byte) error {
+	data, err := relationWire(data, "id", "city")
+	if err != nil {
+		return err
+	}
+
 	type cityWire City
 	var wire struct {
 		cityWire
@@ -172,7 +192,7 @@ func (value *CityNearest) UnmarshalJSON(data []byte) error {
 	if err := decodeCountyWire(data, &wire); err != nil {
 		return err
 	}
-	value.City = City(wire.cityWire)
+	value.nearestPlace = City(wire.cityWire)
 	value.District = value.County
 	value.DistrictName = value.CountyName
 	value.Distance = wire.Distance

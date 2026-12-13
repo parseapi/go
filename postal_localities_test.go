@@ -14,8 +14,8 @@ func TestPostalLocalitiesPreserveObservationAndAmbiguity(t *testing.T) {
 		{"missing", "", false, 0},
 		{"null", `,"localities":null`, false, 0},
 		{"empty", `,"localities":[]`, true, 0},
-		{"one", `,"localities":[{"city":"SYDNEY","state":"NSW","state_name":"New South Wales","future":true}]`, true, 1},
-		{"multiple", `,"localities":[{"city":"SYDNEY","state":"NSW","state_name":"New South Wales"},{"city":"HAYMARKET","state":"NSW","state_name":"New South Wales"}]`, true, 2},
+		{"one", `,"localities":[{"city":null,"city_name":"SYDNEY","state":"NSW","state_name":"New South Wales","future":true}]`, true, 1},
+		{"multiple", `,"localities":[{"city":null,"city_name":"SYDNEY","state":"NSW","state_name":"New South Wales"},{"city":null,"city_name":"HAYMARKET","state":"NSW","state_name":"New South Wales"}]`, true, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var postal Postal
@@ -25,7 +25,7 @@ func TestPostalLocalitiesPreserveObservationAndAmbiguity(t *testing.T) {
 			if postal.City != nil || (postal.Localities != nil) != tc.observed || len(postal.Localities) != tc.count {
 				t.Fatalf("lost observation or inferred city: %#v", postal)
 			}
-			if tc.count > 0 && (postal.Localities[0].City != "SYDNEY" || postal.Localities[0].State != "NSW" || postal.Localities[0].StateName != "New South Wales") {
+			if tc.count > 0 && (postal.Localities[0].City != nil || postal.Localities[0].CityName == nil || *postal.Localities[0].CityName != "SYDNEY" || postal.Localities[0].State != "NSW" || postal.Localities[0].StateName != "New South Wales") {
 				t.Fatalf("wrong choice: %#v", postal.Localities[0])
 			}
 			encoded, err := json.Marshal(postal)

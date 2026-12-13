@@ -27,7 +27,7 @@ func TestEmailVerifyExplicitGetAndNoDefaultRetry(t *testing.T) {
  var calls atomic.Int64
  server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
   calls.Add(1)
-  if r.Method!="GET" || r.URL.Path!="/email/verify" || r.URL.Query().Get("email")!="a+tag@example.com" || r.Header.Get("X-API-Version")!="2.4.0" { t.Errorf("wrong verification request: %s %s",r.Method,r.URL) }
+  if r.Method!="GET" || r.URL.Path!="/email/verify" || r.URL.Query().Get("email")!="a+tag@example.com" || r.Header.Get("X-API-Version")!="2.5.0" { t.Errorf("wrong verification request: %s %s",r.Method,r.URL) }
   if r.ContentLength!=0 {t.Error("GET verification must have no body")}
   w.Header().Set("Content-Type","application/json");w.WriteHeader(503);w.Write([]byte(`{"code":"service_unavailable","message":"pending"}`))
  }));defer server.Close()

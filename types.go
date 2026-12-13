@@ -35,6 +35,8 @@ type IPDeep struct {
 }
 
 type IP struct {
+	Map *string `json:"map,omitempty"`
+	CityName *string `json:"city_name,omitempty"`
 	StateName      *string  `json:"state_name,omitempty"`
 	Postal         *string  `json:"postal,omitempty"`
 	Latitude       *float64 `json:"latitude,omitempty"`
@@ -163,6 +165,7 @@ type Country struct {
 }
 
 type CountryCapital struct {
+	City *string `json:"city,omitempty"`
 	_         [0]func()
 	Name      *string  `json:"name"`
 	Latitude  *float64 `json:"latitude"`
@@ -189,6 +192,7 @@ type CountryStates struct {
 }
 
 type StateCapital struct {
+	City *string `json:"city,omitempty"`
 	_         [0]func()
 	Name      *string  `json:"name"`
 	Latitude  *float64 `json:"latitude"`
@@ -261,7 +265,7 @@ type County struct {
 	Area        *float64     `json:"area"`
 	LandArea    *float64     `json:"land_area"`
 	WaterArea   *float64     `json:"water_area"`
-	Seat        *string      `json:"seat"`
+	Seat *CountySeat      `json:"seat"`
 	PropertyTax *PropertyTax `json:"property_tax"`
 
 	// Deprecated: use County. Retained as a read adapter, never a second JSON field.
@@ -269,22 +273,22 @@ type County struct {
 }
 
 type City struct {
+	Map         *string    `json:"map"`
+	City        *string    `json:"city,omitempty"`
 	Match       *CityMatch `json:"match"`
 	_           [0]func()
-	Name        *string   `json:"name"`
+	Name        *string  `json:"name"`
 	NameLocal   *string  `json:"name_local"`
 	Type        *string  `json:"type"`
 	State       *string  `json:"state"`
 	StateName   *string  `json:"state_name"`
 	County      *string  `json:"county"`
 	CountyName  *string  `json:"county_name"`
-	Country     *string   `json:"country"`
+	Country     *string  `json:"country"`
 	CountryName *string  `json:"country_name"`
 	Latitude    *float64 `json:"latitude"`
 	Longitude   *float64 `json:"longitude"`
 	Timezone    *string  `json:"timezone"`
-	// ID is the minted parse id (city_ + 12 chars). Stable pin via /city/id/{id}.
-	ID *string `json:"id"`
 
 	// Grain and Parent are present when hierarchy is requested.
 	Grain                *string     `json:"grain,omitempty"`
@@ -305,13 +309,15 @@ type City struct {
 	District *string `json:"-"`
 	// Deprecated: use CountyName. Retained as a read adapter, never a second JSON field.
 	DistrictName *string `json:"-"`
-	Level *string `json:"level,omitempty"`
+	Level        *string `json:"level,omitempty"`
 }
 
 // CityNearest is a City plus the distance from the query point.
+type nearestPlace = City
+
 type CityNearest struct {
 	_ [0]func()
-	City
+	nearestPlace
 	Distance   float64 `json:"distance"`
 	DistanceMi float64 `json:"distance_mi"`
 }
@@ -331,6 +337,7 @@ type CitySearch struct {
 }
 
 type CityNearby struct {
+	CityName *string `json:"city_name,omitempty"`
 	_          [0]func()
 	City       *string        `json:"city"`
 	State      *string       `json:"state"`
@@ -355,19 +362,22 @@ type PostalMetro struct {
 	SharePercent *float64 `json:"share_percent,omitempty"`
 }
 
-// PostalLocality is a supported Australian postcode suburb choice, independent of the scalar city.
+// PostalLocality is a supported postal locality choice, independent of the scalar city.
 type PostalLocality struct {
 	_         [0]func()
-	City      string `json:"city"`
-	State     string `json:"state"`
-	StateName string `json:"state_name"`
+	City      *string `json:"city"`
+	CityName  *string `json:"city_name"`
+	State     string  `json:"state"`
+	StateName string  `json:"state_name"`
 }
 
 type Postal struct {
-	_         [0]func()
-	Postal    string  `json:"postal"`
-	City      *string `json:"city"`
-	CityLocal *string `json:"city_local"`
+	Map           *string `json:"map"`
+	_             [0]func()
+	Postal        string  `json:"postal"`
+	City          *string `json:"city"`
+	CityName      *string `json:"city_name"`
+	CityNameLocal *string `json:"city_name_local"`
 	// Nil is unknown. An empty slice has no eligible choices. One choice does not imply City.
 	Localities      []PostalLocality `json:"localities"`
 	County          *string          `json:"county"`
@@ -405,9 +415,11 @@ type Postal struct {
 }
 
 type PostalNearbyItem struct {
+	Map        *string `json:"map"`
 	_          [0]func()
 	Postal     string        `json:"postal"`
 	City       *string       `json:"city"`
+	CityName   *string       `json:"city_name"`
 	State      *string       `json:"state"`
 	Country    string        `json:"country"`
 	Distance   float64       `json:"distance"`
@@ -426,10 +438,11 @@ type PostalNearby struct {
 }
 
 type PostalDistanceEnd struct {
-	_      [0]func()
-	Postal string        `json:"postal"`
-	City   *string       `json:"city"`
-	Metros []PostalMetro `json:"metros"`
+	_        [0]func()
+	Postal   string        `json:"postal"`
+	City     *string       `json:"city"`
+	CityName *string       `json:"city_name"`
+	Metros   []PostalMetro `json:"metros"`
 }
 
 type PostalDistance struct {
@@ -491,6 +504,7 @@ type Phone struct {
 }
 
 type Carrier struct {
+	CityName *string `json:"city_name,omitempty"`
 	_       [0]func()
 	Phone   *string `json:"phone"`
 	Valid   bool    `json:"valid"`
@@ -657,6 +671,7 @@ type MX struct {
 }
 
 type UserAgentClient struct {
+	Icon *string `json:"icon,omitempty"`
 	_        [0]func()
 	Name     *string                 `json:"name"`
 	Type     *string                 `json:"type"`
@@ -669,6 +684,8 @@ type UserAgentClient struct {
 }
 
 type UserAgentDeviceDeep struct {
+	BrandIcon *string `json:"brand_icon,omitempty"`
+	Icon *string `json:"icon,omitempty"`
 	_            [0]func()
 	Architecture *string `json:"architecture,omitempty"`
 	Type         *string `json:"type"`
@@ -679,6 +696,7 @@ type UserAgentDeviceDeep struct {
 }
 
 type UserAgentOSDeep struct {
+	Icon *string `json:"icon,omitempty"`
 	_        [0]func()
 	Name     *string `json:"name"`
 	Version  *string `json:"version"`
@@ -700,6 +718,7 @@ type UserAgentBrowserDeep struct {
 }
 
 type UserAgentEngineDeep struct {
+	Icon *string `json:"icon,omitempty"`
 	_       [0]func()
 	Name    *string `json:"name"`
 	Version *string `json:"version"`
@@ -879,8 +898,8 @@ type PointElectoral struct {
 }
 
 type PointDeep struct {
+	Nearest *PointCity `json:"nearest,omitempty"`
 	_         [0]func()
-	City      *PointCity `json:"city"`
 	Elevation *float64   `json:"elevation"`
 	// Electoral is nil for unsupported points and older responses.
 	Electoral   *PointElectoral `json:"electoral"`
@@ -889,6 +908,7 @@ type PointDeep struct {
 }
 
 type Point struct {
+	Nearest *PointCity `json:"nearest,omitempty"`
 	_           [0]func()
 	Latitude    float64 `json:"latitude"`
 	Longitude   float64 `json:"longitude"`
@@ -900,7 +920,6 @@ type Point struct {
 	CountyName  *string `json:"county_name"`
 
 	Timezone    *string         `json:"timezone"`
-	City        *PointCity      `json:"city"`
 	Elevation   *float64        `json:"elevation"`
 	Electoral   *PointElectoral `json:"electoral"`
 	ElevationFt *float64        `json:"elevation_ft"`
@@ -1159,6 +1178,7 @@ type WeatherHistory struct {
 }
 
 type Address struct {
+	CityName *string `json:"city_name,omitempty"`
 	_           [0]func()
 	Address     *string  `json:"address"`
 	Valid       bool     `json:"valid"`
@@ -1185,6 +1205,7 @@ type Address struct {
 }
 
 type AddressSuggestion struct {
+	CityName *string `json:"city_name,omitempty"`
 	_         [0]func()
 	Address   string   `json:"address"`
 	Number    *string  `json:"number"`
@@ -1198,6 +1219,7 @@ type AddressSuggestion struct {
 }
 
 type AddressSearch struct {
+	CityName *string `json:"city_name,omitempty"`
 	_         [0]func()
 	Q         string              `json:"q"`
 	Postal    *string             `json:"postal,omitempty"`
@@ -1424,7 +1446,7 @@ type CountyDeep struct {
 	// LandArea / WaterArea are the km2 split, null when the source publishes total only.
 	LandArea  *float64 `json:"land_area"`
 	WaterArea *float64 `json:"water_area"`
-	Seat      *string  `json:"seat"`
+	Seat *CountySeat  `json:"seat"`
 	// Median annual property tax payable on owner-occupied homes in this statistical area. Null when unsupported, missing or censored.
 	PropertyTax *PropertyTax `json:"property_tax"`
 }
@@ -1604,6 +1626,7 @@ type WeatherCurrentDeep struct {
 }
 
 type PointCity struct {
+	City *string `json:"city,omitempty"`
 	_           [0]func()
 	Name        *string  `json:"name"`
 	NameLocal   *string  `json:"name_local"`
@@ -1614,8 +1637,6 @@ type PointCity struct {
 	CountryName *string  `json:"country_name"`
 	Latitude    *float64 `json:"latitude"`
 	Longitude   *float64 `json:"longitude"`
-	// ID is the minted parse id (city_ + 12 chars). Stable pin via /city/id/{id}.
-	ID         *string  `json:"id"`
 	Distance   *float64 `json:"distance"`
 	DistanceMi *float64 `json:"distance_mi"`
 }
@@ -1715,8 +1736,8 @@ type TimeLocationInput struct {
 	Value string `json:"value"`
 }
 type TimeLocationCandidate struct {
+	City *string `json:"city,omitempty"`
 	_         [0]func()
-	ID        *string  `json:"id"`
 	Name      *string  `json:"name"`
 	Country   *string  `json:"country"`
 	State     *string  `json:"state"`
@@ -1725,8 +1746,8 @@ type TimeLocationCandidate struct {
 	Longitude *float64 `json:"longitude"`
 }
 type TimeLocation struct {
+	City *string `json:"city,omitempty"`
 	_          [0]func()
-	ID         *string                 `json:"id,omitempty"`
 	Name       *string                 `json:"name,omitempty"`
 	Country    *string                 `json:"country,omitempty"`
 	State      *string                 `json:"state,omitempty"`
@@ -1874,8 +1895,8 @@ type EmojiShortcodeSourceMetadata struct {
 
 // CityParent is a reviewed immediate parent. Nullable names remain unknown.
 type CityParent struct {
+	City *string `json:"city,omitempty"`
 	_         [0]func()
-	ID        string  `json:"id"`
 	Name      *string `json:"name"`
 	NameLocal *string `json:"name_local"`
 	Country   string  `json:"country"`
@@ -1958,3 +1979,10 @@ type DistrictDeep = CountyDeep
 
 // Deprecated: use StateCountyItemDeep.
 type StateDistrictItemDeep = StateCountyItemDeep
+
+type CityReference struct { City string `json:"city"` }
+type CompanyReference struct { Company string `json:"company"` }
+type CountySeat struct {
+ City *string `json:"city"`
+ Name string `json:"name"`
+}

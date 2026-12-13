@@ -2,8 +2,8 @@ package parseapi
 
 import (
 	"context"
-	"net/http"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"reflect"
 	"testing"
@@ -103,19 +103,19 @@ func TestSelectedCityNeighborsAndDefaultDictionary(t *testing.T) {
 	})
 	_, err := client.City(ctx, "Portland")
 	conflict, ok := err.(*Error)
-	if !ok || len(conflict.Matches) != 1 || conflict.Matches[0].ID == nil {
+	if !ok || len(conflict.Matches) != 1 || conflict.Matches[0].City == nil {
 		t.Fatalf("missing choices: %v", err)
 	}
-	page, err := client.CityNearbyID(ctx, *conflict.Matches[0].ID, CityNearbyIDOptions{Limit: 1})
+	page, err := client.CityNearbyID(ctx, *conflict.Matches[0].City, CityNearbyIDOptions{Limit: 1})
 	if err != nil || page.Next == nil || page.Nearby[0].Level == nil {
 		t.Fatalf("page: %#v, %v", page, err)
 	}
-	if call.path != "/city/id/city_ybw9xzwp7qrq/nearby" || call.rawQry != "limit=1" || call.header.Get("X-API-Version") != "2.4.0" {
+	if call.path != "/city/id/city_ybw9xzwp7qrq/nearby" || call.rawQry != "limit=1" || call.header.Get("X-API-Version") != "2.5.0" {
 		t.Fatal(call)
 	}
 	_, err = client.ConvertEmoji(ctx, "👍", "to_shortcodes")
 	query, _ := url.ParseQuery(call.rawQry)
-	if err != nil || query.Get("shortcode_source") != "cldr" || call.header.Get("X-API-Version") != "2.4.0" {
+	if err != nil || query.Get("shortcode_source") != "cldr" || call.header.Get("X-API-Version") != "2.5.0" {
 		t.Fatal(call, err)
 	}
 }
@@ -123,18 +123,22 @@ func TestSelectedCityNeighborsAndDefaultDictionary(t *testing.T) {
 func TestLookupChoicesFollowTheirErrorCode(t *testing.T) {
 	cases := []struct {
 		code, rows, want string
-		value func(LookupMatch) *string
+		value            func(LookupMatch) *string
 	}{
-		{"ambiguous_company", `[{"id": "co_4qjm36kuqrnn", "name": "TEEKAY CORP LTD"}]`, "co_4qjm36kuqrnn", func(m LookupMatch) *string { return m.ID }},
+		{"ambiguous_company", `[{"id": "co_4qjm36kuqrnn", "name": "TEEKAY CORP LTD"}]`, "co_4qjm36kuqrnn", func(m LookupMatch) *string { return m.Company }},
 		{"ambiguous_state", `[{"country": "AR", "state": "F", "name": "La Rioja", "type": null}]`, "F", func(m LookupMatch) *string { return m.State }},
 		{"ambiguous_county", `[{"country": "US", "state": null, "county": "01129", "name": "Washington County"}]`, "01129", func(m LookupMatch) *string { return m.County }},
 		{"ambiguous_emoji", `[{"emoji": "#️⃣", "name": "Keycap: #"}]`, "#️⃣", func(m LookupMatch) *string { return m.Emoji }},
 	}
 	for _, tc := range cases {
 		var rows []json.RawMessage
-		if err := json.Unmarshal([]byte(tc.rows), &rows); err != nil { t.Fatal(err) }
+		if err := json.Unmarshal([]byte(tc.rows), &rows); err != nil {
+			t.Fatal(err)
+		}
 		choices := lookupMatches(tc.code, rows)
-		if len(choices) != 1 || tc.value(choices[0]) == nil || *tc.value(choices[0]) != tc.want { t.Fatalf("%s: %#v", tc.code, choices) }
+		if len(choices) != 1 || tc.value(choices[0]) == nil || *tc.value(choices[0]) != tc.want {
+			t.Fatalf("%s: %#v", tc.code, choices)
+		}
 	}
 	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(409)
@@ -142,13 +146,23 @@ func TestLookupChoicesFollowTheirErrorCode(t *testing.T) {
 	})
 	_, err := client.Postal(context.Background(), "1000")
 	conflict, ok := err.(*Error)
-	if !ok || !reflect.DeepEqual(conflict.Countries, []string{"US", "GB"}) || conflict.Matches != nil { t.Fatalf("unexpected choices: %#v", err) }
+	if !ok || !reflect.DeepEqual(conflict.Countries, []string{"US", "GB"}) || conflict.Matches != nil {
+		t.Fatalf("unexpected choices: %#v", err)
+	}
 }
 
 func TestTimeAcceptsOptionsAlone(t *testing.T) {
 	client, call := newTestClient(t, okJSON(`{}`))
-	if _, err := client.TimeFrom(context.Background(), TimeOptions{IATA: "JFK"}); err != nil { t.Fatal(err) }
-	if call.path != "/time" || call.rawQry != "iata=JFK" { t.Fatal(call) }
-	if _, err := client.ListTimeZones(context.Background(), TimeZonesOptions{Country: "US"}); err != nil { t.Fatal(err) }
-	if call.path != "/time/zones" || call.rawQry != "country=US" { t.Fatal(call) }
+	if _, err := client.TimeFrom(context.Background(), TimeOptions{IATA: "JFK"}); err != nil {
+		t.Fatal(err)
+	}
+	if call.path != "/time" || call.rawQry != "iata=JFK" {
+		t.Fatal(call)
+	}
+	if _, err := client.ListTimeZones(context.Background(), TimeZonesOptions{Country: "US"}); err != nil {
+		t.Fatal(err)
+	}
+	if call.path != "/time/zones" || call.rawQry != "country=US" {
+		t.Fatal(call)
+	}
 }

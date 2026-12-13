@@ -60,21 +60,21 @@ func TestCityQualityHierarchyDecoding(t *testing.T) {
 	if err := json.Unmarshal([]byte(child), &city); err != nil {
 		t.Fatal(err)
 	}
-	if city.Grain == nil || *city.Grain != "subdivision" || city.Parent == nil || city.Parent.ID != "city_parent" || city.Parent.Name != nil || city.Parent.NameLocal == nil || *city.Parent.NameLocal != "堺市" {
+	if city.Grain == nil || *city.Grain != "subdivision" || city.Parent == nil || *city.Parent.City != "city_parent" || city.Parent.Name != nil || city.Parent.NameLocal == nil || *city.Parent.NameLocal != "堺市" {
 		t.Fatalf("lost nullable hierarchy: %#v", city)
 	}
 	var search CitySearch
 	if err := json.Unmarshal([]byte(`{"cities":[`+child+`]}`), &search); err != nil {
 		t.Fatal(err)
 	}
-	if search.Cities[0].Parent.ID != "city_parent" {
+	if *search.Cities[0].Parent.City != "city_parent" {
 		t.Fatal("search hierarchy lost")
 	}
 	var nearby CityNearby
 	if err := json.Unmarshal([]byte(`{"nearby":[`+child+`]}`), &nearby); err != nil {
 		t.Fatal(err)
 	}
-	if nearby.Nearby[0].Parent.ID != "city_parent" {
+	if *nearby.Nearby[0].Parent.City != "city_parent" {
 		t.Fatal("nearby hierarchy lost")
 	}
 	for _, body := range []string{`{"id":"city_old","name":"Old","country":"AT"}`, `{"id":"city_old","name":"Old","country":"AT","grain":null,"parent":null}`} {

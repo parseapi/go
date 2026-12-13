@@ -160,16 +160,16 @@ func main() {
 		if str(r.Name) != "Charlotte" {
 			return "wrong city"
 		}
-		if !strings.HasPrefix(str(r.ID), "city_") {
+		if !strings.HasPrefix(str(r.City), "city_") {
 			return "missing id"
 		}
 		return ""
 	})
 
-	if city != nil && city.ID != nil {
-		byID, err := parse.CityID(ctx, *city.ID)
+	if city != nil && city.City != nil {
+		byID, err := parse.CityID(ctx, *city.City)
 		expectOk("city id", byID, err, func(r *parseapi.City) string {
-			if str(r.ID) != str(city.ID) || str(r.Name) != "Charlotte" {
+			if str(r.City) != str(city.City) || str(r.Name) != "Charlotte" {
 				return "id mismatch"
 			}
 			return ""

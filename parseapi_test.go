@@ -669,3 +669,18 @@ func TestTimeUnixAndUnknown(t *testing.T) {
 		t.Fatalf("lost null: %#v", clock)
 	}
 }
+
+
+func TestTaskAndWorkdays(t *testing.T) {
+	c, call := newTestClient(t, okJSON("{}"))
+	ctx := context.Background()
+	if _, err := c.TaskLookup(ctx, "task_1", map[string]any{"input": "test"}, "request-123"); err != nil {
+		t.Fatal(err)
+	}
+	if call.method != "POST" || call.path != "/agent/task/task_1/lookup" || call.header.Get("Idempotency-Key") != "request-123" {
+		t.Fatal("invalid task lookup")
+	}
+	if _, err := c.HolidayWorkdays(ctx, "US", "2026-01-01", "2026-01-10", "0,6", ""); err != nil || !strings.Contains(call.rawQry, "weekend=0%2C6") {
+		t.Fatalf("workdays: %v %s", err, call.rawQry)
+	}
+}

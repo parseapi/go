@@ -47,7 +47,7 @@ func TestCoreConnectorTypesPreserveDeepAndOlderResponses(t *testing.T) {
 	if company.Identifiers[0].Value != "0000320193" || company.Industries[0].Code != "3571" || company.PhoneNumbers[0].E164 == nil || *company.PhoneNumbers[0].E164 != "+14089961010" || company.PhoneNumbers[0].Country == nil || *company.PhoneNumbers[0].Country != "US" {
 		t.Fatal("company refs lost")
 	}
-	if point.City.ID == nil || *point.City.ID != "city_7aj899nvwyku" {
+	if point.Nearest.City == nil || *point.Nearest.City != "city_7aj899nvwyku" {
 		t.Fatal("Point Deep city identity changed")
 	}
 	if postal.Country != "US" || len(postal.Neighbors) != 1 || postal.Neighbors[0] != "00544" {
@@ -64,7 +64,7 @@ func TestCoreConnectorTypesPreserveDeepAndOlderResponses(t *testing.T) {
 		t.Fatal("known empty neighbors changed")
 	}
 	var oldPoint Point
-	if err = json.Unmarshal([]byte(`{"city_id":"unpublished-alias"}`), &oldPoint); err != nil || oldPoint.City != nil {
+	if err = json.Unmarshal([]byte(`{"city_id":"unpublished-alias"}`), &oldPoint); err != nil || oldPoint.Nearest != nil {
 		t.Fatal("older Point changed")
 	}
 	for _, target := range []interface{}{&Country{}, &Language{}, &Currency{}, &Postal{}, &Industry{}, &Emoji{}, &CompanyProfile{}} {

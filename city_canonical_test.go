@@ -20,7 +20,7 @@ func TestCityCanonicalSparseTransportAndFilters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.NextCursor == nil || result.Cities[0].ID == nil || *result.Cities[0].ID != id || result.Cities[0].Country != nil || result.Cities[0].Name == nil || *result.Cities[0].Name == "" {
+	if result.NextCursor == nil || result.Cities[0].City == nil || *result.Cities[0].City != id || result.Cities[0].Country != nil || result.Cities[0].Name == nil || *result.Cities[0].Name == "" {
 		t.Fatalf("sparse result %#v", result)
 	}
 	q, _ := url.ParseQuery(call.rawQry)
@@ -177,7 +177,7 @@ func TestCityReviewedRomanizationOptIn(t *testing.T) {
 func TestCityClassicExplicitMatchAdaptsCanonicalEnvelope(t *testing.T) {
 	c, call := newTestClient(t, okJSON(`{"object":"list","q":"Viena","data":[{"id":"city_7aj899nvwyku","name":"Vienna","country":"AT"}],"has_more":false,"next_cursor":null}`))
 	page, err := c.CitySearch(context.Background(), "Viena", CitySearchOptions{Country: "AT", Match: "fuzzy", MaxDistance: 1})
-	if err != nil || len(page.Cities) != 1 || page.Cities[0].ID == nil || *page.Cities[0].ID != "city_7aj899nvwyku" || page.Q != "Viena" || call.path != "/city/search" {
+	if err != nil || len(page.Cities) != 1 || page.Cities[0].City == nil || *page.Cities[0].City != "city_7aj899nvwyku" || page.Q != "Viena" || call.path != "/city/search" {
 		t.Fatalf("page%+v error%v endpoint%s", page, err, call.path)
 	}
 }
@@ -187,5 +187,19 @@ func TestCityNamedSpellingPage(t *testing.T) {
 	page, err := c.CitySearch(context.Background(), "Viena", CitySearchOptions{Match: "fuzzy"})
 	if err != nil || page.Match != "fuzzy" || page.Cities == nil || page.NextCursor == nil || *page.NextCursor != "next-page" {
 		t.Fatalf("page %+v, error %v", page, err)
+	}
+}
+
+func TestIPCityKeyAndDisplayName(t *testing.T) {
+	var ip IP
+	if err := json.Unmarshal([]byte(`{"city":"city_9zs9vgmwsdqp","city_name":"Amsterdam"}`), &ip); err != nil {
+		t.Fatal(err)
+	}
+	var place City
+	if err := json.Unmarshal([]byte(`{"city":"city_9zs9vgmwsdqp","name":"Amsterdam"}`), &place); err != nil {
+		t.Fatal(err)
+	}
+	if ip.City == nil || ip.CityName == nil || place.City == nil || place.Name == nil || *ip.City != *place.City || *ip.CityName != *place.Name {
+		t.Fatalf("city key or name lost in IP or City response")
 	}
 }
