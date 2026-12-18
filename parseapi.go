@@ -208,7 +208,7 @@ func meteredRequest(path string, query url.Values) bool {
 	if path == "/email/verify" {
 		return true
 	}
-	for _, product := range []string{"carrier", "caller", "hlr", "litigator", "reassigned"} {
+	for _, product := range []string{"carrier", "caller", "hlr"} {
 		if strings.HasPrefix(path, "/"+product+"/") {
 			return true
 		}
