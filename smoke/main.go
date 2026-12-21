@@ -216,7 +216,7 @@ func main() {
 		return ""
 	})
 
-	email, err := parse.Email(ctx, "hello@gmail.com")
+	email, err := parse.Email(ctx, "hello@parseapi.com")
 	expectOk("email", email, err, func(r *parseapi.Email) string {
 		if !r.Valid {
 			return "not valid"
@@ -232,9 +232,9 @@ func main() {
 		return ""
 	})
 
-	phone, err := parse.Phone(ctx, "+14155552671")
+	phone, err := parse.Phone(ctx, "+12025550123")
 	expectOk("phone", phone, err, func(r *parseapi.Phone) string {
-		if str(r.Phone) != "+14155552671" {
+		if str(r.Phone) != "+12025550123" {
 			return "phone " + str(r.Phone)
 		}
 		return ""
@@ -314,9 +314,9 @@ func main() {
 		return ""
 	})
 
-	name, err := parse.Name(ctx, "BILLY O'SHALL")
+	name, err := parse.Name(ctx, "ALEX MORGAN")
 	expectOk("name", name, err, func(r *parseapi.Name) string {
-		if r.Name != "Billy O'Shall" || !r.Valid {
+		if r.Name != "Alex Morgan" || !r.Valid {
 			return "wrong name"
 		}
 		return ""
